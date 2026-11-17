@@ -23,6 +23,9 @@ final class RoutePreviewStore: ObservableObject {
     @Published var panelHeight: Double = 0
     @Published private(set) var preparationError: String?
     @Published private(set) var isCalculating = false
+    @Published private(set) var isSuspended = false
+    @Published private(set) var actionError: String?
+    @Published var scrollID: String?
     @Published private(set) var guidanceDistance = 0.0
     @Published private(set) var isPlaying = false
     @Published private(set) var waitingAtStop = false
@@ -57,6 +60,11 @@ final class RoutePreviewStore: ObservableObject {
     private let navigation: StudentNavigationStore
     private let map: CampusMapStore
     var isPresented: Bool { target != nil }
+    var isVisible: Bool { isPresented && !isSuspended }
+    var canAddWaypoint: Bool {
+        isPresented && origin != nil && navigation.plan?.hasRoute == true && navigation.isCurrent
+            && !navigation.isWorking && !isCalculating && navigation.plan?.mapHash == map.snapshot?.hash
+    }
     var requestID: UUID { generation }
 
     init(navigation: StudentNavigationStore, map: CampusMapStore) { self.navigation = navigation; self.map = map }
@@ -222,6 +230,88 @@ final class RoutePreviewStore: ObservableObject {
         await calculate()
     }
 
+    /// Hide presentation, not the planning session. Browsing does not mutate a route.
+    func suspend() {
+        guard isPresented, !navigation.isWorking, !isCalculating else { return }
+        stopGuidance()
+        selectedSource = nil
+        isSuspended = true
+        panelHeight = 0
+    }
+
+    func resume() {
+        guard isPresented else { return }
+        isSuspended = false
+        if let frameID = navigation.plan?.route?.frameId { map.selectedFrameID = frameID }
+        refreshRouteFit()
+    }
+
+    func waypointIssue(for target: RoutePreviewTarget) -> String? {
+        guard isPresented, navigation.plan != nil else { return "请先设置目的地并规划一条路线，再加入途经点。" }
+        guard canAddWaypoint else { return "当前路线正在更新或已过期，请先返回路线查看。" }
+        guard let id = target.destination,
+              map.snapshot?.document.features.contains(where: { $0.id == id && (target.frameID == nil || $0.frameId == target.frameID) }) == true else {
+            return "这个地点尚未关联当前校园地图。"
+        }
+        if navigation.plan?.destination?.placeID == id { return "这里已是当前路线的目的地。" }
+        if navigation.plan?.waypoints.contains(where: { $0.placeID == id }) == true { return "这里已在当前路线的途经点中。" }
+        if (navigation.plan?.waypoints.count ?? 0) >= 10 { return "一条路线最多可添加 10 个途经点。" }
+        return nil
+    }
+
+    @discardableResult
+    func addWaypoint(_ target: RoutePreviewTarget, dwellMinutes: Double) async -> Bool {
+        actionError = waypointIssue(for: target)
+        guard actionError == nil, let id = target.destination else { return false }
+        guard dwellMinutes.isFinite, (0...120).contains(dwellMinutes) else {
+            actionError = "停留时间应为 0～120 分钟。"; return false
+        }
+        let ticket = generation
+        stopGuidance()
+        isCalculating = true
+        defer { if ticket == generation { isCalculating = false } }
+        await navigation.addStop(placeID: id, dwellMinutes: dwellMinutes)
+        guard ticket == generation else { return false }
+        guard navigation.errorMessage == nil, navigation.isCurrent,
+              navigation.plan?.waypoints.contains(where: { $0.placeID == id }) == true else {
+            actionError = navigation.errorMessage ?? "暂时无法加入这个途经点，请返回路线检查通行情况。"
+            return false
+        }
+        refreshRouteFit()
+        return true
+    }
+
+    /// Keep the actual origin and accepted stops; explicit destinations clear a course deadline.
+    @discardableResult
+    func setDestination(_ newTarget: RoutePreviewTarget) async -> Bool {
+        actionError = nil
+        guard let id = newTarget.destination,
+              map.snapshot?.document.features.contains(where: { $0.id == id && (newTarget.frameID == nil || $0.frameId == newTarget.frameID) }) == true else {
+            actionError = "这个地点尚未关联当前校园地图。"; return false
+        }
+        guard isPresented else { open(newTarget); return true }
+        guard canAddWaypoint else {
+            actionError = "当前路线正在更新或已过期，请先返回路线查看。"; return false
+        }
+        if navigation.plan?.destination?.placeID == id { return true }
+        guard navigation.plan?.waypoints.contains(where: { $0.placeID == id }) != true else {
+            actionError = "这里已是途经点，请先在路线中移除，再设为目的地。"; return false
+        }
+        let ticket = generation
+        stopGuidance()
+        isCalculating = true
+        defer { if ticket == generation { isCalculating = false } }
+        await navigation.update(destination: id, clearArrival: true)
+        guard ticket == generation else { return false }
+        guard navigation.errorMessage == nil, navigation.isCurrent, navigation.plan?.destination?.placeID == id else {
+            actionError = navigation.errorMessage ?? "目的地尚未更新，请返回路线检查。"; return false
+        }
+        target = newTarget
+        resolvedDestination = id
+        refreshRouteFit()
+        return true
+    }
+
     func calculate() async {
         guard let origin, target != nil, !navigation.isWorking, !isCalculating else { return }
         stopGuidance()
@@ -276,6 +366,7 @@ final class RoutePreviewStore: ObservableObject {
         stopGuidance()
         generation = UUID()
         target = nil; origin = nil; resolvedDestination = nil; focusedOverlayID = nil
+        isSuspended = false; actionError = nil; scrollID = nil
         isSelectingOrigin = false; selectedSource = nil; panelHeight = 0; preparationError = nil; isCalculating = false
         navigation.discardPreview()
     }

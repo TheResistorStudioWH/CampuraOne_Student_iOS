@@ -6,6 +6,7 @@ import MapKit
 private struct ContentPreviewCanvas: View {
     var reference: CampusContentReference?
     var target: RoutePreviewTarget?
+    var keepsCourseRoute = false
     @ObservedObject private var browser = ContentBrowserStore.shared
     @ObservedObject private var route = RoutePreviewStore.shared
     @State private var camera: MapCameraPosition = .automatic
@@ -22,6 +23,11 @@ private struct ContentPreviewCanvas: View {
                 StudentNavigationStore.shared.bind(userID: 1)
                 route.bind(userID: 1)
                 await CampusMapStore.shared.load(userID: 1)
+                if keepsCourseRoute {
+                    route.open(.nextCourse)
+                    await route.prepare()
+                    route.suspend()
+                }
                 if let reference { browser.open(reference) }
                 if let target { route.open(target) }
             }
@@ -32,6 +38,7 @@ private struct ContentPreviewCanvas: View {
 #Preview("商家 · 山麦烘焙") { ContentPreviewCanvas(reference: .mainShop(77)) }
 #Preview("商品详情") { ContentPreviewCanvas(reference: .product(5)) }
 #Preview("促销详情") { ContentPreviewCanvas(reference: .promotion(11)) }
+#Preview("促销 · 加入当前行程") { ContentPreviewCanvas(reference: .promotion(11), keepsCourseRoute: true) }
 #Preview("商品已移除") { ContentPreviewCanvas(reference: .product(999)) }
 #Preview("大字号 · 商品") {
     ContentPreviewCanvas(reference: .product(5))

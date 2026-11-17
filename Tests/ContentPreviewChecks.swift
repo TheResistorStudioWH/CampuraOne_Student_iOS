@@ -67,6 +67,12 @@ import CamapKit
         browser.open(.product(1)); let page = browser.current!
         await page.model.load(); browser.didLoad(page)
         check(browser.recent?.id == "product-1", "Successfully loaded content updates recent browsing")
+        browser.open(.promotion(2), routeIntent: .waypoint)
+        let quickPage = browser.current!
+        quickPage.routeMerchantID = "sub-shop-1"
+        browser.push(.mainShop(1)); browser.back()
+        check(browser.current === quickPage && quickPage.routeIntent == .waypoint && quickPage.routeMerchantID == "sub-shop-1",
+              "A promotion quick action retains the explicitly selected merchant while browsing")
         browser.bind(userID: nil)
         check(!browser.isPresented && browser.recent == nil, "Logout clears preview and recent browsing")
 

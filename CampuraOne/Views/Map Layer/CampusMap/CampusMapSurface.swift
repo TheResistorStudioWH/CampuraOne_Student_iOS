@@ -62,7 +62,7 @@ struct CampusMapSurface: View {
         MapReader { proxy in
             Map(position: $cameraPosition) {
                     #if DEMO
-                    if !routePreview.isPresented { UserAnnotation() }
+                    if !routePreview.isVisible { UserAnnotation() }
                     #else
                     UserAnnotation()
                     #endif
@@ -115,14 +115,14 @@ struct CampusMapSurface: View {
                     guard !isEditing, map.displayMode != .original || !isUncalibrated else { return }
                     if routePreview.isSelectingOrigin {
                         selectOrigin(at: value.location, proxy: proxy)
-                    } else if routePreview.isPresented {
+                    } else if routePreview.isVisible {
                         selectNotice(at: value.location, proxy: proxy)
                     } else {
                         selectFeature(at: value.location, proxy: proxy)
                     }
                 })
                 .overlay {
-                    if !routePreview.isPresented, !isEditing, map.displayMode != .original || !isUncalibrated {
+                    if !routePreview.isVisible, !isEditing, map.displayMode != .original || !isUncalibrated {
                         CampusMerchantMarkers(markers: map.merchantMarkers.filter { $0.frameID == map.selectedFrameID },
                                               projectionRevision: cameraRevision, selectedID: selectedFeatureID,
                                               screenPoint: { point, frameID in
@@ -174,23 +174,35 @@ struct CampusMapSurface: View {
             map.clearFocus()
             selectPreviewedContent()
         }
-        .onChange(of: routePreview.isPresented) { _, shown in
+        .onChange(of: routePreview.isVisible) { _, shown in
             if !shown { selectPreviewedContent() }
         }
+        .task(id: routePreview.isVisible) {
+            guard routePreview.isVisible else { return }
+            let request = routePreview.requestID
+            let cameraAtRequest = cameraRevision
+            // Returning from the dashboard changes the active tab and the sheet
+            // in the same transaction. Fit once their actual geometry has settled.
+            try? await Task.sleep(for: .milliseconds(220))
+            guard !Task.isCancelled, isActive, routePreview.isVisible,
+                  routePreview.requestID == request, !navigation.isGuiding,
+                  !cameraPosition.positionedByUser || cameraRevision == cameraAtRequest else { return }
+            fitPreviewRoute()
+        }
         .onChange(of: isActive) { _, active in
-            if active, !routePreview.isPresented, map.focusRequest != nil { fitFocusedFeatures() }
+            if active, !routePreview.isVisible, map.focusRequest != nil { fitFocusedFeatures() }
         }
         .task(id: Int(routePreview.panelHeight / 4)) {
-            guard routePreview.isPresented, !navigation.isGuiding, !cameraPosition.positionedByUser else { return }
+            guard routePreview.isVisible, !navigation.isGuiding, !cameraPosition.positionedByUser else { return }
             try? await Task.sleep(for: .milliseconds(180))
-            guard !Task.isCancelled, routePreview.isPresented, !navigation.isGuiding,
+            guard !Task.isCancelled, routePreview.isVisible, !navigation.isGuiding,
                   !cameraPosition.positionedByUser else { return }
             fitPreviewRoute()
         }
         .task(id: Int(browser.panelHeight / 4)) {
-            guard browser.isPresented, !routePreview.isPresented, !cameraPosition.positionedByUser else { return }
+            guard browser.isPresented, !routePreview.isVisible, !cameraPosition.positionedByUser else { return }
             try? await Task.sleep(for: .milliseconds(200))
-            guard !Task.isCancelled, browser.isPresented, !routePreview.isPresented,
+            guard !Task.isCancelled, browser.isPresented, !routePreview.isVisible,
                   !cameraPosition.positionedByUser else { return }
             if map.focusRequest != nil { fitFocusedFeatures() }
             else { selectPreviewedContent() }
@@ -208,14 +220,14 @@ struct CampusMapSurface: View {
             dragAnchor = nil
             rotationAnchor = nil
             prepareMap()
-            if routePreview.isPresented, let id = routePreview.focusedOverlayID,
+            if routePreview.isVisible, let id = routePreview.focusedOverlayID,
                renderedPlan?.overlays.first(where: { $0.id == id })?.frameId == map.selectedFrameID { fitPreviewRoute() }
             else if map.focusRequest != nil { fitFocusedFeatures() }
             else if previewedFeature?.frameId == map.selectedFrameID { selectPreviewedContent() }
         }
         .onChange(of: map.displayMode) { old, mode in
             if mode == .original { isEditing = false }
-            if old == .original, mode != .original, isUncalibrated, routePreview.isPresented { fitPreviewRoute() }
+            if old == .original, mode != .original, isUncalibrated, routePreview.isVisible { fitPreviewRoute() }
         }
         .onChange(of: navigation.plan?.planID) { _, _ in
             if let routeFrame = navigation.plan?.route?.frameId { map.selectedFrameID = routeFrame }
@@ -282,7 +294,7 @@ struct CampusMapSurface: View {
     }
 
     private func fitPreviewRoute() {
-        guard routePreview.isPresented, surfaceSize.height > 0 else { return }
+        guard routePreview.isVisible, surfaceSize.height > 0 else { return }
         if routePreview.isSelectingOrigin {
             if map.displayMode == .original, isUncalibrated { map.displayMode = .drawing }
             let options = Set(routePreview.originOptions.map(\.id))
@@ -312,7 +324,7 @@ struct CampusMapSurface: View {
     }
 
     private func fitFocusedFeatures() {
-        guard isActive, !routePreview.isPresented, let request = map.focusRequest,
+        guard isActive, !routePreview.isVisible, let request = map.focusRequest,
               let document = map.snapshot?.document else { return }
         let features = document.features.filter { request.featureIDs.contains($0.id) && $0.frameId == map.selectedFrameID }
         let coordinates = features.flatMap { feature in
@@ -323,7 +335,7 @@ struct CampusMapSurface: View {
     }
 
     private func selectPreviewedContent() {
-        guard !routePreview.isPresented else { return }
+        guard !routePreview.isVisible else { return }
         guard let feature = previewedFeature else {
             selectedFeatureID = nil; return
         }

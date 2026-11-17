@@ -38,6 +38,15 @@ nonisolated struct PriceWatchSnapshot: Codable, Equatable {
     var products: [WatchedProduct] = []
     var promotions: [WatchedPromotion] = []
     var notices: [PriceWatchNotice] = []
+    // Optional for compatibility with follows saved before price history existed.
+    var priceHistory: [PriceWatchPoint]? = nil
+}
+
+nonisolated struct PriceWatchPoint: Codable, Identifiable, Equatable {
+    let productID: Int
+    let date: Date
+    let price: Double
+    var id: String { "\(productID)-\(date.timeIntervalSince1970)" }
 }
 
 nonisolated enum PromotionCountdownEligibility: Equatable {

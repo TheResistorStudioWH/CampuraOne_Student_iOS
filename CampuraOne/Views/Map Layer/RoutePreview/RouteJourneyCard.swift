@@ -46,19 +46,37 @@ struct RouteJourneyCard: View {
     let plan: NavigationPlan
     let originName: String
     let changeOrigin: () -> Void
+    @ObservedObject private var navigation = StudentNavigationStore.shared
+    @ObservedObject private var route = RoutePreviewStore.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             endpoint(title: originName, caption: "起点", symbol: "circle.fill", tint: .accentColor) {
                 MapPanelIconButton(title: "修改起点", symbol: "pencil", tint: .accentColor, action: changeOrigin)
             }
-            ForEach(plan.waypoints) { stop in
+            ForEach(Array(plan.waypoints.enumerated()), id: \.element.id) { index, stop in
                 connector
-                endpoint(title: stop.name, caption: "途经 · 停留约 \(max(1, Int(ceil(Double(stop.dwellSeconds) / 60)))) 分钟",
-                         symbol: "mappin.circle.fill", tint: .orange) { EmptyView() }
+                endpoint(title: stop.name,
+                         caption: "途经 \(index + 1) · \(stop.dwellSeconds == 0 ? "不停留" : "停留约 \(Int(ceil(Double(stop.dwellSeconds) / 60))) 分钟")",
+                         symbol: "\(index + 1).circle.fill", tint: .green) {
+                    if !navigation.isGuiding { stopMenu(stop) }
+                }
             }
             connector
             endpoint(title: plan.destination?.name ?? "目的地", caption: "终点", symbol: "mappin.circle.fill", tint: .orange) { EmptyView() }
+            if !navigation.isGuiding {
+                Divider().padding(.vertical, 14)
+                Label("从仪表盘添加途经点", systemImage: "plus.circle.fill")
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Color.accentColor)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .beButton {
+                        ContentBrowserStore.shared.close()
+                        route.suspend()
+                    }.buttonStyle(.plain)
+                    .disabled(!route.canAddWaypoint)
+                    .accessibilityIdentifier("route.browseStops")
+            }
         }
         .mapPanelCard()
         .accessibilityIdentifier("route.itinerary")
@@ -73,7 +91,7 @@ struct RouteJourneyCard: View {
     private func endpoint<Accessory: View>(title: String, caption: String, symbol: String, tint: Color,
                                           @ViewBuilder accessory: () -> Accessory) -> some View {
         HStack(alignment: .center, spacing: 12) {
-            Image(systemName: symbol).font(.subheadline).foregroundStyle(tint).frame(width: 20)
+            Image(systemName: symbol).font(.system(size: 16)).foregroundStyle(tint).frame(width: 20)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(caption).font(.caption).foregroundStyle(.secondary)
@@ -83,6 +101,28 @@ struct RouteJourneyCard: View {
             Spacer(minLength: 0)
             accessory()
         }
+    }
+
+    private func stopMenu(_ stop: NavigationStop) -> some View {
+        Menu {
+            Menu("更改停留时间", systemImage: "clock") {
+                ForEach([0, 2, 5, 10, 15, 30], id: \.self) { minutes in
+                    Label(minutes == 0 ? "不停留" : "\(minutes) 分钟",
+                          systemImage: stop.dwellSeconds == minutes * 60 ? "checkmark" : "clock")
+                        .beButton { Task { await navigation.update(durations: [stop.id: Double(minutes)]) } }
+                }
+            }
+            Button("移除途经点", systemImage: "minus.circle", role: .destructive) {
+                Task { await navigation.removeStop(stop.id) }
+            }
+        } label: {
+            Image(systemName: "ellipsis").font(.system(size: 16, weight: .semibold))
+                .frame(width: 44, height: 44)
+                .background(Color.primary.opacity(0.055), in: Circle())
+        }
+        .disabled(!navigation.isCurrent || navigation.isWorking || route.isCalculating)
+        .accessibilityLabel("管理途经点：\(stop.name)")
+        .accessibilityIdentifier("route.stop.\(stop.id)")
     }
 }
 

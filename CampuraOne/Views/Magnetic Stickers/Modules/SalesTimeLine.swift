@@ -334,6 +334,7 @@ private struct SalesTimelineCompactRow: View {
         .contentShape(Rectangle())
         .beButton { ContentBrowserStore.shared.open(.promotion(event.saleID)) }
         .buttonStyle(.plain)
+        .modifier(ContentRouteContextMenu(reference: .promotion(event.saleID)))
         .task {
             guard event.productID != nil,
                   productViewModel.items.isEmpty,

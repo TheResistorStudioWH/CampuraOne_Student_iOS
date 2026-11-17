@@ -49,25 +49,44 @@ struct RoutePreviewHeader: View {
                         }
                         #endif
                     } else {
-                        MapPanelAction(title: route.origin == nil ? "选择起点" : "修改起点", symbol: "location.circle") {
-                            route.isSelectingOrigin = true
+                        if navigation.plan?.hasRoute == true {
+                            MapPanelAction(title: "开始步行", symbol: "location.north.fill", prominent: true) { route.startGuidance() }
+                                .disabled(!navigation.isCurrent || navigation.isWorking || route.isCalculating)
+                                .accessibilityIdentifier("route.startGuidance")
+                        } else {
+                            MapPanelAction(title: "选择起点", symbol: "location.circle") { route.isSelectingOrigin = true }
+                                .disabled(navigation.isWorking || route.isCalculating)
+                                .accessibilityIdentifier("route.changeOrigin")
                         }
-                        .disabled(navigation.isWorking || route.isCalculating)
-                        .accessibilityIdentifier("route.changeOrigin")
                     }
                     MapPanelIconButton(title: "查看全程", symbol: "arrow.up.left.and.arrow.down.right", tint: .accentColor, action: route.showOverview)
                         .disabled(navigation.plan?.hasRoute != true || !navigation.isCurrent)
                         .accessibilityIdentifier("route.overview")
                     if !navigation.isGuiding {
-                        MapPanelIconButton(title: "重新规划路线", symbol: "arrow.clockwise", tint: .accentColor) {
-                            Task { await route.calculate() }
-                        }
-                        .disabled(navigation.isWorking || route.isCalculating || route.origin == nil)
-                        .accessibilityIdentifier("route.recalculate")
+                        routeMenu
                     }
                 }
             }
         }
+    }
+
+    private var routeMenu: some View {
+        Menu {
+            Label("修改起点", systemImage: "location.circle")
+                .beButton { route.isSelectingOrigin = true }
+            Label("重新规划", systemImage: "arrow.clockwise")
+                .beButton { Task { await route.calculate() } }.disabled(route.origin == nil)
+            Label("从仪表盘添加途经点", systemImage: "plus.circle")
+                .beButton { ContentBrowserStore.shared.close(); route.suspend() }
+                .disabled(!route.canAddWaypoint)
+        } label: {
+            Image(systemName: "ellipsis").font(.system(size: 16, weight: .semibold))
+                .frame(width: 44, height: 44)
+                .background(Color.primary.opacity(0.055), in: Circle())
+        }
+        .disabled(navigation.isWorking || route.isCalculating)
+        .accessibilityLabel("路线选项")
+        .accessibilityIdentifier("route.options")
     }
 }
 
@@ -78,7 +97,6 @@ struct RoutePreviewPanel: View {
     @State private var stopRequest = ""
     @State private var originQuery = ""
     @State private var destinationQuery = ""
-    @State private var routeScrollID: String?
     @State private var sourceScrollID: String?
     @State private var originScrollID: String?
     @Environment(\.scenePhase) private var scenePhase
@@ -132,11 +150,11 @@ struct RoutePreviewPanel: View {
         let source = route.selectedSource != nil
         let origin = route.isSelectingOrigin
         return SwiftUI.Binding(
-            get: { source ? sourceScrollID : origin ? originScrollID : routeScrollID },
+            get: { source ? sourceScrollID : origin ? originScrollID : route.scrollID },
             set: { value in
                 if source { sourceScrollID = value }
                 else if origin { originScrollID = value }
-                else { routeScrollID = value }
+                else { route.scrollID = value }
             }
         )
     }
@@ -181,31 +199,28 @@ struct RoutePreviewPanel: View {
     @ViewBuilder private func planContent(_ plan: NavigationPlan) -> some View {
         if plan.hasRoute, let timing = plan.timing {
             if typeSize.isAccessibilitySize { RouteTravelSummary(plan: plan) }
-            if !navigation.isGuiding {
-                MapPanelAction(title: "开始导航", symbol: "location.north.fill", prominent: true) { route.startGuidance() }
-                    .disabled(!navigation.isCurrent || navigation.isWorking)
-                    .accessibilityIdentifier("route.startGuidance")
-            }
+            RouteScheduleAllowance(plan: plan).id("route.allowance")
             RouteJourneyCard(plan: plan, originName: route.originName) {
                 route.stopGuidance()
                 route.isSelectingOrigin = true
             }
             .disabled(navigation.isWorking || route.isCalculating)
             .id("route.itinerary")
-            RouteScheduleAllowance(plan: plan).id("route.allowance")
             if timing.dwellSeconds > 0 {
                 Label("途中停留约 \(minutes(timing.dwellSeconds)) 分钟，已计入总用时", systemImage: "pause.circle")
                     .font(.caption).foregroundStyle(.secondary)
             }
             if navigation.isGuiding { guidanceControls }
             else {
-                waypointContent(plan)
                 recommendationContent(plan).id("route.recommendations")
             }
             Text("步行时间为估计值；路线按本次起点计算。")
                 .font(.caption).foregroundStyle(.secondary)
         } else if plan.status == "unreachable" {
             message("暂时没有可通行路线", "已发布路网中无法连通所选起终点，请尝试其他起点或等待学校更新。", symbol: "figure.walk.diamond")
+            if !plan.waypoints.isEmpty {
+                RouteJourneyCard(plan: plan, originName: route.originName) { route.isSelectingOrigin = true }
+            }
         } else if plan.status == "needs_destination" || plan.status == "needs_place_resolution" {
             message("请选择地点", plan.status == "needs_destination" ? "暂时没有可匹配的下一节课，请选择校园目的地。" : "请确认这次要前往的具体地点。", symbol: "mappin.and.ellipse")
             destinationChoices(plan)
@@ -218,40 +233,66 @@ struct RoutePreviewPanel: View {
                 .beButton { if map.displayMode == .original { map.displayMode = .drawing } }
         }
         if !plan.overlays.isEmpty {
-            Text("沿途提醒").font(.headline).id("route.notices").accessibilityAddTraits(.isHeader)
-            ForEach(plan.overlays) { overlay in
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(alignment: .center, spacing: 8) {
-                        Label(overlay.name, systemImage: overlay.kind == "closure" ? "hand.raised" : "exclamationmark.triangle")
-                            .font(.subheadline.bold()).foregroundStyle(.orange)
-                        Spacer(minLength: 0)
-                        MapPanelIconButton(title: "在地图上查看：\(overlay.name)", symbol: "scope", tint: .orange) {
-                            route.focusOverlay(overlay.id)
-                        }
-                        .disabled(!navigation.isCurrent)
-                        .accessibilityIdentifier("route.notice.map.\(overlay.id)")
-                    }
-                    Text(avoidanceText(overlay)).font(.subheadline)
-                    if let source = plan.sources.first(where: { $0.announceID == overlay.sourceID && $0.version == overlay.sourceVersion }) {
-                        Label(source.title ?? "查看来源通知", systemImage: "doc.text")
-                            .font(.subheadline.weight(.medium)).foregroundStyle(Color.accentColor)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                            .contentShape(Rectangle())
-                            .beButton { openSource(source) }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("route.source.\(source.announceID)")
-                    }
+            VStack(alignment: .leading, spacing: 12) {
+                Text("沿途提醒").font(.headline).id("route.notices").accessibilityAddTraits(.isHeader)
+                ForEach(plan.overlays) { overlay in
+                    noticeCard(overlay, source: plan.sources.first {
+                        $0.announceID == overlay.sourceID && $0.version == overlay.sourceVersion
+                    })
                 }
-                .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
             }
         }
+
         if !plan.warnings.isEmpty {
             Text("路线提示").font(.headline)
             ForEach(Array(plan.warnings.enumerated()), id: \.offset) { _, warning in
                 Label(warningText(warning.code), systemImage: "info.circle").font(.caption).foregroundStyle(.secondary)
             }
         }
+    }
+
+    private func noticeCard(_ overlay: NavigationOverlay, source: NavigationSource?) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: overlay.kind == "closure" ? "hand.raised" : "exclamationmark.triangle")
+                        .foregroundStyle(.orange).accessibilityHidden(true)
+                    Text(overlay.name).foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                MapPanelIconButton(title: "在地图上查看：\(overlay.name)", symbol: "scope", tint: .accentColor) {
+                    route.focusOverlay(overlay.id)
+                }
+                .disabled(!navigation.isCurrent)
+                .accessibilityIdentifier("route.notice.map.\(overlay.id)")
+            }
+            Text(avoidanceText(overlay)).font(.subheadline).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if let source {
+                Divider()
+                HStack(spacing: 12) {
+                    Image(systemName: "doc.text").font(.system(size: 16))
+                        .foregroundStyle(Color.accentColor).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("来源通知").font(.caption).foregroundStyle(.secondary)
+                        Text(source.title ?? "查看通知原文").font(.subheadline)
+                            .foregroundStyle(Color.accentColor)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.right").font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary).accessibilityHidden(true)
+                }
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+                .beButton { openSource(source) }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("route.source.\(source.announceID)")
+            }
+        }
+        .mapPanelCard()
     }
 
     private func margin(_ seconds: Int) -> String { seconds < 60 ? "\(seconds) 秒" : "\(seconds / 60) 分钟" }
@@ -284,26 +325,6 @@ struct RoutePreviewPanel: View {
         }
         .padding(14).frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
-    }
-
-    @ViewBuilder private func waypointContent(_ plan: NavigationPlan) -> some View {
-        if !plan.waypoints.isEmpty {
-            Text("途经安排").font(.headline)
-            ForEach(plan.waypoints) { stop in
-                HStack {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Label(stop.name, systemImage: "mappin.circle.fill").font(.subheadline.bold())
-                        Text("预计停留 \(minutes(stop.dwellSeconds)) 分钟").font(.caption).foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    MapPanelIconButton(title: "移除途经点：\(stop.name)", symbol: "minus.circle", tint: .accentColor) {
-                        Task { await navigation.removeStop(stop.id) }
-                    }
-                        .disabled(navigation.isWorking || !navigation.isCurrent)
-                }
-                .padding(14).background(Color.accentColor.opacity(0.07), in: RoundedRectangle(cornerRadius: 14))
-            }
-        }
     }
 
     @ViewBuilder private func recommendationContent(_ plan: NavigationPlan) -> some View {

@@ -11,10 +11,14 @@ final class ContentPreviewPage: ObservableObject, Identifiable {
     @Published var placeLevelID: String?
     @Published var placeQuery = ""
     @Published var scrollID: String?
+    @Published var routeIntent: ContentRouteIntent?
+    @Published var routeMerchantID: String?
 
-    init(reference: CampusContentReference, advertisement: Advertisement? = nil, repository: ContentPreviewRepository) {
+    init(reference: CampusContentReference, advertisement: Advertisement? = nil,
+         routeIntent: ContentRouteIntent? = nil, repository: ContentPreviewRepository) {
         self.reference = reference
         self.advertisement = advertisement
+        self.routeIntent = routeIntent
         model = LoadableListViewModel { [try await repository.detail(reference)] }
     }
 }
@@ -39,9 +43,9 @@ final class ContentBrowserStore: ObservableObject {
         repository.bind(userID: userID)
     }
 
-    func open(_ reference: CampusContentReference, advertisement: Advertisement? = nil) {
+    func open(_ reference: CampusContentReference, advertisement: Advertisement? = nil, routeIntent: ContentRouteIntent? = nil) {
         guard userID != nil else { return }
-        pages = [ContentPreviewPage(reference: reference, advertisement: advertisement, repository: repository)]
+        pages = [ContentPreviewPage(reference: reference, advertisement: advertisement, routeIntent: routeIntent, repository: repository)]
     }
 
     func push(_ reference: CampusContentReference) {

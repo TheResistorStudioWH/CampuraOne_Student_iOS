@@ -19,7 +19,8 @@ enum PreviewAPI {
         let arguments = ProcessInfo.processInfo.arguments
         guard isEnabled, arguments.contains("--campura-preview-source")
             || arguments.contains("--campura-preview-origin")
-            || arguments.contains("--campura-preview-guidance") else { return }
+            || arguments.contains("--campura-preview-guidance")
+            || arguments.contains("--campura-preview-stop-details") else { return }
         let ticket = route.requestID
         let navigation = StudentNavigationStore.shared
         for _ in 0..<200 {
@@ -33,6 +34,9 @@ enum PreviewAPI {
                 } else if arguments.contains("--campura-preview-guidance") {
                     route.startGuidance()
                     route.pausePlayback()
+                } else if arguments.contains("--campura-preview-stop-details") {
+                    route.suspend()
+                    ContentBrowserStore.shared.open(.promotion(11))
                 }
                 return
             }

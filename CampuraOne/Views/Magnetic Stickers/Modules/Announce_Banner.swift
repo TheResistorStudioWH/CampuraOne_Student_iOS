@@ -245,7 +245,7 @@ struct Announce_BannerModule: View {
                         
                         Text(summary)
                             .font(.subheadline)
-                            .lineLimit(isExpand ? 2 : 1)
+                            .lineLimit(isExpand ? nil : 1)
                             .truncationMode(.tail)
                             .fixedSize(horizontal: false, vertical: true)
                     }

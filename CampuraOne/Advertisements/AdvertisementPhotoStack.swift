@@ -68,6 +68,8 @@ struct AdvertisementPhotoStack: View {
                 }
             }
             .simultaneousGesture(swipeGesture(width: size.width))
+            .modifier(ContentRouteContextMenu(reference: currentAdvertisement.map { .promotion($0.saleID) },
+                                              advertisement: currentAdvertisement))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("广告图片叠放")
             .accessibilityValue("第 \(selectedIndex + 1) 张，共 \(advertisements.count) 张")
@@ -95,6 +97,10 @@ struct AdvertisementPhotoStack: View {
                     .strokeBorder(.white.opacity(0.16), lineWidth: 1)
             }
             .modifier(AdvertisementPhotoShadow())
+    }
+
+    private var currentAdvertisement: Advertisement? {
+        advertisements.first { $0.adID == deck.ids.first }
     }
 
     private func depth(for id: Int) -> Int {

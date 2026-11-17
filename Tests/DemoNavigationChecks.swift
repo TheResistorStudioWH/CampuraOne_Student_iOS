@@ -63,7 +63,86 @@ import CamapKit
         let right = NavigationGuidanceGeometry(points: [Point(0, 0), Point(100, 0), Point(100, -50)])
         check(right.sample(at: 50)?.instruction == "右转", "Southward turns are right turns")
         try await playback()
+        try await commerceActions()
         print("Demo navigation checks passed: \(count)")
+    }
+
+    static func commerceActions() async throws {
+        let map = CampusMapStore(client: .init(school: { 1 }, fetch: { _, _ in
+            .document(.init(schoolID: 1, document: PreviewNavigation.document, etag: PreviewNavigation.mapETag))
+        }))
+        var commands: [NavigationCommand] = []
+        var rejectNextMutation = false
+        let navigation = StudentNavigationStore(client: .init(send: { command in
+            commands.append(command)
+            if rejectNextMutation {
+                rejectNextMutation = false
+                throw APIClientError.server(statusCode: 422, code: 422, message: "此地点没有可用的室外入口。")
+            }
+            let parameters = try JSONSerialization.jsonObject(with: JSONEncoder().encode(command)) as! [String: Any]
+            let json = try PreviewNavigation.response(path: "plan.php", method: "POST", parameters: parameters)
+            if command.action == .end { return .ended(sessionID: command.sessionID!) }
+            return .plan(try NavigationCoding.decoder().decode(NavigationPlan.self, from: json["data"].rawData()))
+        }, feedback: { _ in .init(recorded: false, reasonCode: nil) }, source: { _ in nil }))
+        navigation.bind(userID: 1)
+        let preview = RoutePreviewStore(navigation: navigation, map: map)
+        preview.bind(userID: 1)
+        let bakery = RoutePreviewTarget.place(id: PreviewNavigation.bakeryID, name: "山麦烘焙", frameID: PreviewNavigation.frameID)
+        check(preview.waypointIssue(for: bakery) != nil, "A stop cannot silently create a course destination")
+        preview.open(.nextCourse); await preview.prepare()
+        let original = navigation.plan!
+        let coffee = original.suggestions[0]
+        let target = RoutePreviewTarget.place(id: coffee.placeID, name: coffee.name, frameID: coffee.route.frameId)
+        preview.scrollID = "route.itinerary"
+        let beforeBrowse = commands.count
+        preview.startGuidance(); preview.pausePlayback(); preview.suspend()
+        check(preview.isPresented && preview.isSuspended && !preview.isVisible && !preview.isGuiding && !preview.isPlaying,
+              "Dashboard browsing suspends guidance without deleting the route session")
+        check(navigation.plan?.sessionID == original.sessionID && commands.count == beforeBrowse,
+              "Browsing does not end or recalculate a planning session")
+        preview.resume()
+        check(preview.isVisible && preview.scrollID == "route.itinerary" && commands.count == beforeBrowse,
+              "Resume restores the retained itinerary without another request")
+        preview.suspend()
+        let invalid = await preview.addWaypoint(target, dwellMinutes: -.infinity)
+        check(!invalid && commands.count == beforeBrowse, "Invalid dwell is rejected before a mutation")
+        rejectNextMutation = true
+        let rejected = await preview.addWaypoint(target, dwellMinutes: 5)
+        check(!rejected && preview.isSuspended && navigation.plan?.contextVersion == original.contextVersion && commands.count == beforeBrowse + 1,
+              "A rejected addition retains the old route and does not retry or reopen the panel")
+        let added = await preview.addWaypoint(target, dwellMinutes: 5)
+        check(added && preview.isSuspended && navigation.plan?.sessionID == original.sessionID,
+              "A dashboard stop updates the retained session without reopening a dismissed content page")
+        preview.resume()
+        check(preview.isVisible, "The current content page can explicitly return to the updated route")
+        check(navigation.plan?.destination?.placeID == original.destination?.placeID && navigation.plan?.schedule?.uid == original.schedule?.uid,
+              "Adding a commerce stop preserves the actual destination and course")
+        check(navigation.plan?.waypoints.first?.dwellSeconds == 300 && navigation.plan?.timing?.dwellSeconds == 300,
+              "The chosen five-minute dwell is included in the route timing")
+        check(commands.last?.action == .addFixedStop && commands.last?.placeID == coffee.placeID && commands.last?.expectedContextVersion == original.contextVersion,
+              "The exact merchant place and current version reach the existing API")
+        let afterAdd = commands.count
+        let duplicate = await preview.addWaypoint(target, dwellMinutes: 2)
+        check(!duplicate && commands.count == afterAdd, "The same merchant cannot be inserted twice")
+        let stop = navigation.plan!.waypoints[0]
+        await navigation.update(durations: [stop.id: 0])
+        check(navigation.plan?.waypoints.first?.dwellSeconds == 0 && navigation.plan?.timing?.dwellSeconds == 0,
+              "Changing dwell to zero updates the Demo contract and total time")
+        preview.suspend()
+        let changed = await preview.setDestination(bakery)
+        check(changed && preview.isSuspended && navigation.plan?.destination?.placeID == PreviewNavigation.bakeryID,
+              "An explicit promotion destination changes to its actual merchant without forcing presentation")
+        preview.resume()
+        check(navigation.plan?.sessionID == original.sessionID && navigation.plan?.waypoints.first?.placeID == coffee.placeID && navigation.plan?.schedule == nil,
+              "Changing destination preserves accepted stops and clears the course constraint")
+        check(commands.last?.action == .updateContext && commands.last?.clearsArrivalTime == true,
+              "A destination change does not silently retain an unrelated deadline")
+        let beforeInvalid = commands.count
+        let missing = await preview.setDestination(.place(id: "missing", name: "山麦烘焙", frameID: PreviewNavigation.frameID))
+        check(!missing && commands.count == beforeInvalid, "A matching shop name never substitutes an unpublished UUID")
+        preview.suspend(); preview.bind(userID: 2); navigation.bind(userID: 2)
+        check(!preview.isPresented && !preview.isSuspended && preview.scrollID == nil && preview.actionError == nil,
+              "Account changes clear the suspended route and its local action state")
     }
     static func playback() async throws {
         let map = CampusMapStore(client: .init(school: { 1 }, fetch: { _, _ in

@@ -184,7 +184,7 @@ struct MapView: View {
     var isActive = true
     @ObservedObject private var contentBrowser = ContentBrowserStore.shared
     @ObservedObject private var routePreview = RoutePreviewStore.shared
-    private var hasContentPanel: Bool { contentBrowser.isPresented || routePreview.isPresented }
+    private var hasContentPanel: Bool { contentBrowser.isPresented || routePreview.isVisible }
     @EnvironmentObject private var authSession: AuthSession
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var campusMap = CampusMapStore.shared
@@ -257,6 +257,7 @@ struct MapView: View {
                 .padding(.bottom, screen.height/60 + 22)
                 .opacity(hasContentPanel ? 0 : 1)
                 .allowsHitTesting(!hasContentPanel)
+                .accessibilityHidden(hasContentPanel)
             }
             .accessibilityHidden(isToolDrawExpand)
             if hasContentPanel {

@@ -241,8 +241,9 @@ struct SearchBar: View {
             await listenForSearchInput()
         }
         
-        .opacity(contentBrowser.isPresented || routePreview.isPresented ? 0 : 1)
-        .allowsHitTesting(!contentBrowser.isPresented && !routePreview.isPresented)
+        .opacity(contentBrowser.isPresented || routePreview.isVisible ? 0 : 1)
+        .allowsHitTesting(!contentBrowser.isPresented && !routePreview.isVisible)
+        .accessibilityHidden(contentBrowser.isPresented || routePreview.isVisible)
     }
     
     /// 监听输入变化。用户停止输入 350 毫秒后，才更新建议查询词。

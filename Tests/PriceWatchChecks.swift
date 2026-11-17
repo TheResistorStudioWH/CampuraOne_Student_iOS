@@ -19,6 +19,11 @@ import Foundation
             precondition(value(), label); count += 1
         }
         let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let old = try JSONDecoder().decode(PriceWatchSnapshot.self, from: Data("{\"products\":[],\"promotions\":[],\"notices\":[]}".utf8))
+        check(old.priceHistory == nil, "Old saved follows decode without price history")
+        let history = PriceWatchSnapshot(priceHistory: [.init(productID: 5, date: now, price: 12)])
+        let restored = try JSONDecoder().decode(PriceWatchSnapshot.self, from: JSONEncoder().encode(history))
+        check(restored == history, "Price history round-trips without inventing changes")
         let product = WatchedProduct(id: 6, title: "商品", merchantName: "商家", priceAtFollow: Decimal(string: "12.30")!, followedAt: now)
         let event = WatchedPromotion(id: 9, title: "活动", merchantName: "商家", startsAt: now.addingTimeInterval(1800), endsAt: now.addingTimeInterval(3600), followedAt: now)
         let repo = MemoryRepository()

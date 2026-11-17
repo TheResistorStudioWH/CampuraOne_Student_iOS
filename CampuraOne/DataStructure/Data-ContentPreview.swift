@@ -1,6 +1,14 @@
 import Foundation
 import CamapKit
 
+/// Shared by promotion cards, advertisements and their detail panel.
+enum ContentRouteIntent: String {
+    case destination, waypoint
+
+    var title: String { self == .destination ? "设为目的地" : "加入途经点" }
+    var symbol: String { self == .destination ? "arrow.triangle.turn.up.right.diamond.fill" : "plus.circle" }
+}
+
 /// IDs in main_shops and sub_shops are independent namespaces.
 enum CampusContentReference: Hashable, Identifiable {
     case mainShop(Int)

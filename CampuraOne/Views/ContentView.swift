@@ -156,7 +156,7 @@ struct ContentView: View {
             }
             .ignoresSafeArea(.keyboard, edges: .bottom)
             
-            if selectedDetail == nil, !contentBrowser.isPresented, !routePreview.isPresented {
+            if selectedDetail == nil, !contentBrowser.isPresented, !routePreview.isVisible {
                 
                 VStack {
                     Spacer()
@@ -201,9 +201,9 @@ struct ContentView: View {
                     onClose: closeDetail
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .opacity(routePreview.isPresented ? 0 : 1)
-                .allowsHitTesting(!routePreview.isPresented && !contentBrowser.isPresented)
-                .accessibilityHidden(routePreview.isPresented || contentBrowser.isPresented)
+                .opacity(routePreview.isVisible ? 0 : 1)
+                .allowsHitTesting(!routePreview.isVisible && !contentBrowser.isPresented)
+                .accessibilityHidden(routePreview.isVisible || contentBrowser.isPresented)
                 .zIndex(1000)
             }
             
@@ -249,29 +249,37 @@ struct ContentView: View {
             #endif
         }
         .onChange(of: campusMap.focusRequest?.id) { _, _ in
-            if campusMap.focusRequest != nil, contentBrowser.isPresented, !routePreview.isPresented, currentTab != .map {
+            if campusMap.focusRequest != nil, contentBrowser.isPresented, !routePreview.isVisible, currentTab != .map {
                 contentReturnTab = currentTab
                 currentTab = .map
             }
         }
         .onChange(of: contentBrowser.isPresented) { _, shown in
-            if !shown, !routePreview.isPresented, let previous = contentReturnTab {
+            if !shown, !routePreview.isVisible, let previous = contentReturnTab {
                 currentTab = previous
                 contentReturnTab = nil
                 routeReturnTab = nil
             }
             if shown { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
         }
-        .onChange(of: routePreview.isPresented) { _, shown in
+        .onChange(of: routePreview.isVisible) { _, shown in
             if shown {
-                routeReturnTab = currentTab
+                if routeReturnTab == nil { routeReturnTab = currentTab }
                 currentTab = .map
                 UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            } else if routePreview.isSuspended {
+                currentTab = contentBrowser.isPresented ? routeReturnTab ?? .dashboard : .dashboard
             } else if let previous = routeReturnTab {
                 currentTab = contentBrowser.isPresented ? previous : contentReturnTab ?? previous
                 routeReturnTab = nil
                 if !contentBrowser.isPresented { contentReturnTab = nil }
             }
+        }
+        .onChange(of: routePreview.isSuspended) { _, suspended in
+            if suspended, !contentBrowser.isPresented { closeDetail() }
+        }
+        .onChange(of: routePreview.isPresented) { _, active in
+            if !active { routeReturnTab = nil }
         }
         .task(id: announcementLifecycle) {
             guard scenePhase == .active else {
@@ -345,9 +353,14 @@ struct ContentView: View {
     
     @ViewBuilder func navigationBar() -> some View {
         VStack {
-            if hiddenTabBar == false {
+            if hiddenTabBar == false || routePreview.isSuspended {
                 VStack {
                     Spacer()
+
+                    if routePreview.isSuspended {
+                        RouteResumeCard(route: routePreview)
+                            .padding(.horizontal)
+                    }
                     
                     VStack {
                         HStack {

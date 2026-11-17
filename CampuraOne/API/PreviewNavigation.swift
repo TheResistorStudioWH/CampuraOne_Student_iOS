@@ -271,6 +271,19 @@ enum PreviewNavigation {
             if let id = parameters["placeID"] as? String {
                 addDemoStop(id, seconds: Int((parameters["dwellMinutes"] as? Double ?? 2) * 60), source: "manual")
             }
+        case "update_context":
+            if let durations = parameters["stopDurations"] as? [String: Double] {
+                guard durations.allSatisfy({ id, minutes in
+                    minutes.isFinite && (0...120).contains(minutes) && fixedStops.contains { $0["stopID"] as? String == id }
+                }) else { throw APIClientError.invalidPayload("停留时间或途经点无效") }
+                for index in fixedStops.indices {
+                    if let id = fixedStops[index]["stopID"] as? String, let minutes = durations[id] {
+                        let seconds = Int((minutes * 60).rounded())
+                        fixedStops[index]["dwellSeconds"] = seconds
+                        fixedStops[index]["dwellRangeSeconds"] = [seconds, seconds]
+                    }
+                }
+            }
         case "remove_stop": fixedStops.removeAll { $0["stopID"] as? String == parameters["stopID"] as? String }
         case "set_recommendations": recommendationsEnabled = parameters["recommendationsEnabled"] as? Bool ?? true
         case "evaluate_optional_stop": requestedCoffee = true

@@ -26,7 +26,7 @@ struct ContentPreviewHost: View {
         return typeSize.isAccessibilitySize ? .relativeTop(0.92) : .relative(0.5)
     }
 
-    private var isPresented: Bool { browser.isPresented || route.isPresented }
+    private var isPresented: Bool { browser.isPresented || route.isVisible }
 
     var body: some View {
         Color.clear
@@ -51,7 +51,7 @@ struct ContentPreviewHost: View {
                         if abs(route.panelHeight - size.height) > 1 { route.panelHeight = size.height }
                     }
             )
-            .onDismiss { close() }
+            .onDismiss { if route.isVisible || browser.isPresented { close() } }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
                 if isPresented { position = .relativeTop(0.92) }
             }
@@ -61,9 +61,9 @@ struct ContentPreviewHost: View {
             .onChange(of: browser.current?.id) { old, _ in
                 // Keep the user's chosen height while moving through the same
                 // detail stack; a return should not collapse a long shop list.
-                if old == nil, browser.isPresented, !route.isPresented { position = initialPosition }
+                if old == nil, browser.isPresented, !route.isVisible { position = initialPosition }
             }
-            .onChange(of: route.isPresented) { _, shown in
+            .onChange(of: route.isVisible) { _, shown in
                 if shown {
                     browsingPosition = position
                     position = initialPosition
@@ -73,25 +73,25 @@ struct ContentPreviewHost: View {
                 if source != nil {
                     if old == nil { routePosition = position }
                     position = .relativeTop(0.92)
-                } else if route.isPresented { position = routePosition }
+                } else if route.isVisible { position = routePosition }
             }
             .onChange(of: route.isSelectingOrigin) { _, selecting in
                 if selecting {
                     routePosition = position
                     position = .relativeTop(0.92)
-                } else if route.isPresented { position = routePosition }
+                } else if route.isVisible { position = routePosition }
             }
             .onChange(of: typeSize) { _, size in
                 if isPresented, size.isAccessibilitySize { position = .relativeTop(0.92) }
             }
             .onChange(of: map.focusRequest?.id) { _, _ in
-                if map.focusRequest != nil, browser.isPresented, !route.isPresented { position = .dynamicBottom }
+                if map.focusRequest != nil, browser.isPresented, !route.isVisible { position = .dynamicBottom }
             }
             .onChange(of: navigation.isGuiding) { _, guiding in
-                if !guiding, route.isPresented, route.selectedSource == nil, !route.isSelectingOrigin { position = .relative(0.5) }
+                if !guiding, route.isVisible, route.selectedSource == nil, !route.isSelectingOrigin { position = .relative(0.5) }
             }
             .onChange(of: route.overviewRequest) { _, _ in
-                if route.isPresented { position = .dynamicBottom }
+                if route.isVisible { position = .dynamicBottom }
             }
     }
 
@@ -104,19 +104,19 @@ struct ContentPreviewHost: View {
     }
 
     @ViewBuilder private var header: some View {
-        if route.isPresented {
+        if route.isVisible {
             RoutePreviewHeader(route: route, onBack: routeBack, onClose: close)
         } else if let page = browser.current {
             if case .place(let id) = page.reference {
                 CampusPlaceHeader(placeID: id, browser: browser, onClose: close, openRoute: openRoute)
             } else {
-                ContentDetailHeader(page: page, browser: browser, onClose: close, openRoute: openRoute)
+                ContentDetailHeader(page: page, browser: browser, onClose: close)
             }
         }
     }
 
     @ViewBuilder private var content: some View {
-        if route.isPresented {
+        if route.isVisible {
             RoutePreviewPanel(route: route)
                 .id(route.requestID)
         } else if let page = browser.current {
@@ -133,11 +133,12 @@ struct ContentPreviewHost: View {
     private func routeBack() {
         if route.selectedSource != nil { route.selectedSource = nil }
         else if route.isSelectingOrigin, route.origin != nil { route.isSelectingOrigin = false }
+        else if browser.isPresented, navigation.plan != nil { route.suspend() }
         else { returnFromRoute() }
     }
 
     private func close() {
-        if route.isPresented { returnFromRoute() }
+        if route.isVisible { returnFromRoute() }
         browser.close()
         position = .hidden
     }
@@ -185,12 +186,10 @@ private struct ContentDetailHeader: View {
     @ObservedObject var browser: ContentBrowserStore
     @ObservedObject private var map = CampusMapStore.shared
     let onClose: () -> Void
-    let openRoute: (RoutePreviewTarget) -> Void
 
-    init(page: ContentPreviewPage, browser: ContentBrowserStore, onClose: @escaping () -> Void,
-         openRoute: @escaping (RoutePreviewTarget) -> Void) {
+    init(page: ContentPreviewPage, browser: ContentBrowserStore, onClose: @escaping () -> Void) {
         self.page = page; self.model = page.model; self.browser = browser
-        self.onClose = onClose; self.openRoute = openRoute
+        self.onClose = onClose
     }
 
     var body: some View {
@@ -198,27 +197,7 @@ private struct ContentDetailHeader: View {
         PreviewPanelHeader(title: detail?.title ?? "内容预览", subtitle: detail?.subtitle,
                            showBack: browser.pages.count > 1, onBack: browser.back, onClose: onClose) {
             if let detail {
-                if let shop = detail.merchants.first, detail.merchants.count == 1 {
-                    let target = browser.repository.boundPlace(for: shop)
-                    if let target {
-                        HStack(spacing: 10) {
-                            MapPanelAction(title: "路线", symbol: "arrow.triangle.turn.up.right.diamond.fill", prominent: true) { openRoute(target) }
-                                .accessibilityIdentifier("content.preview.route")
-                            MapPanelIconButton(title: "在地图上查看商家", symbol: "scope", tint: .accentColor) {
-                                if let id = target.destination { map.focus(on: [id]) }
-                            }
-                            .accessibilityIdentifier("content.preview.map")
-                        }
-                    } else {
-                        Label(map.isLoading ? "正在读取商家位置…" : map.merchantError != nil ? "商家位置暂不可用" : "商家暂未设置位置",
-                              systemImage: map.isLoading ? "location.magnifyingglass" : "mappin.slash")
-                            .font(.subheadline).foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    }
-                } else {
-                    Text(detail.merchants.isEmpty ? "暂未关联商家" : "请在下方选择适用商家")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
+                ContentRouteActions(page: page, browser: browser, detail: detail)
             }
         }
         .task { await map.loadIfNeeded() }
