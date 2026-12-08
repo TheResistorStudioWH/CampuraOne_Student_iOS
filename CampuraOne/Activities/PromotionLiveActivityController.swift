@@ -63,7 +63,13 @@ final class PromotionLiveActivityController: ObservableObject {
             // A restored login is still resolving its school. Keep its own
             // countdown alive until the existing profile response arrives.
             if scope == nil, let identity = PriceWatchStore.shared.identity,
-               activity.attributes.scopeID.hasPrefix("u\(identity.userID)-"),
+               activity.attributes.scopeID.hasPrefix(
+                   PriceWatchScope(
+                       apiBaseURL: identity.apiBaseURL,
+                       userID: identity.userID,
+                       schoolID: 0
+                   ).userStorageKeyPrefix
+               ),
                activity.content.state.startsAt > .now { continue }
             let event = follows.first { $0.id == activity.attributes.saleID }
             if activity.attributes.scopeID != scope?.storageKey || event == nil

@@ -73,7 +73,7 @@ struct LoginView: View {
 //            }
         }
         .alert("账号由学校统一发放", isPresented: $showHelp) {
-            Button("知道了", role: .cancel) { }
+            Text("知道了").beButton(role: .cancel) {}
         } message: {
             Text("学生请联系辅导员或学校信息中心领取、恢复账号。访客与教职工登录暂未开放；本版本不会创建临时身份或跳过认证。")
         }

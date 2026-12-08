@@ -2,9 +2,12 @@ import Alamofire
 import Foundation
 
 enum WatchAlamofireTransport {
-    static func send(_ request: WatchHTTPRequest) async throws -> WatchHTTPResponse {
+    static func send(_ request: WatchHTTPRequest, allowing baseURL: String) async throws -> WatchHTTPResponse {
         var headers: HTTPHeaders = [.accept("application/json")]
         if let token = request.token { headers.add(.authorization(bearerToken: token)) }
+        guard !baseURL.isEmpty, request.path.hasPrefix(baseURL + "/") else {
+            throw WatchServiceError.invalidData
+        }
         let response = await AF.request(
             request.path,
             method: request.method == .post ? .post : .get,

@@ -1,9 +1,21 @@
 import Foundation
 
 nonisolated struct PriceWatchScope: Codable, Hashable {
+    let apiBaseURL: String
     let userID: Int
     let schoolID: Int
-    var storageKey: String { "u\(userID)-s\(schoolID)" }
+    var userStorageKeyPrefix: String {
+        "o\(encodedOrigin)-u\(userID)-"
+    }
+    /// Stable for UserDefaults and ActivityKit while remaining opaque in URLs.
+    var storageKey: String { userStorageKeyPrefix + "s\(schoolID)" }
+
+    private var encodedOrigin: String {
+        Data(apiBaseURL.utf8).base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+    }
 }
 
 nonisolated struct WatchedProduct: Codable, Identifiable, Equatable {

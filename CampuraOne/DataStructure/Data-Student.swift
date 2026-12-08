@@ -28,6 +28,7 @@ final class AppUser {
     var userName: String // 用户名称
     var userImg: String? // 用户头像，可为空
     var token: String? // JWT登录token（本地缓存用）
+    var apiBaseURL: String? // 签发该 token 的学校服务器根地址
     
     var shopIDs: [Int] // 管理的商户ID列表，可为空
     @Transient var platformAccess: StudentPlatformAccess? = nil // 服务端当前授权快照；登录恢复后重新获取
@@ -40,6 +41,7 @@ final class AppUser {
         userName: String,
         userImg: String? = nil,
         token: String? = nil,
+        apiBaseURL: String? = nil,
         shopIDs: [Int] = [],
         platformAccess: StudentPlatformAccess? = nil,
         studentID: Int? = nil,
@@ -50,6 +52,7 @@ final class AppUser {
         self.userName = userName
         self.userImg = userImg
         self.token = token
+        self.apiBaseURL = apiBaseURL
         self.shopIDs = shopIDs
         self.platformAccess = platformAccess
         self.studentID = studentID

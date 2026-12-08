@@ -339,7 +339,7 @@ struct RoutePreviewPanel: View {
             if !plan.suggestions.isEmpty {
                 Text("结合绕路耗时、停留时间与上课余量比较，确认后再加入路线。")
                     .font(.caption).foregroundStyle(.secondary)
-                ForEach(Array(plan.suggestions.enumerated()), id: \.element.id) { index, suggestion in
+                ForEachWithIndex(plan.suggestions, id: \.id) { index, suggestion in
                     TimelineView(.periodic(from: .now, by: 1)) { context in
                         suggestionCard(suggestion, preferred: index == 0, expired: suggestion.expiresAt <= context.date)
                     }

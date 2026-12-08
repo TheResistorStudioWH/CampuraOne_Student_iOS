@@ -35,6 +35,7 @@ enum PreviewContainer {
                 userID: 1,
                 userName: "林同学",
                 token: "preview.local.only",
+                apiBaseURL: APIConfig.baseURL,
                 shopIDs: [],
                 studentID: 20260001
             )

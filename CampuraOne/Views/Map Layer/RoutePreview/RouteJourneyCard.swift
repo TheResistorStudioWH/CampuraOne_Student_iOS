@@ -54,12 +54,14 @@ struct RouteJourneyCard: View {
             endpoint(title: originName, caption: "起点", symbol: "circle.fill", tint: .accentColor) {
                 MapPanelIconButton(title: "修改起点", symbol: "pencil", tint: .accentColor, action: changeOrigin)
             }
-            ForEach(Array(plan.waypoints.enumerated()), id: \.element.id) { index, stop in
-                connector
-                endpoint(title: stop.name,
-                         caption: "途经 \(index + 1) · \(stop.dwellSeconds == 0 ? "不停留" : "停留约 \(Int(ceil(Double(stop.dwellSeconds) / 60))) 分钟")",
-                         symbol: "\(index + 1).circle.fill", tint: .green) {
-                    if !navigation.isGuiding { stopMenu(stop) }
+            ForEachWithIndex(plan.waypoints, id: \.id) { index, stop in
+                Group {
+                    connector
+                    endpoint(title: stop.name,
+                             caption: "途经 \(index + 1) · \(stop.dwellSeconds == 0 ? "不停留" : "停留约 \(Int(ceil(Double(stop.dwellSeconds) / 60))) 分钟")",
+                             symbol: "\(index + 1).circle.fill", tint: .green) {
+                        if !navigation.isGuiding { stopMenu(stop) }
+                    }
                 }
             }
             connector
@@ -112,7 +114,7 @@ struct RouteJourneyCard: View {
                         .beButton { Task { await navigation.update(durations: [stop.id: Double(minutes)]) } }
                 }
             }
-            Button("移除途经点", systemImage: "minus.circle", role: .destructive) {
+            Label("移除途经点", systemImage: "minus.circle").beButton(role: .destructive) {
                 Task { await navigation.removeStop(stop.id) }
             }
         } label: {

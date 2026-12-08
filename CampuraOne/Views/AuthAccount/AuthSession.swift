@@ -25,6 +25,17 @@ final class AuthSession: ObservableObject {
         guard !hasRestored else { return }
         hasRestored = true
 
+        // A token belongs to the school server that issued it. An app update or
+        // school build using another origin must never send the old token there.
+        for user in savedUsers where !APIConfig.tokenBelongsToBaseURL(
+            user.token,
+            origin: user.apiBaseURL,
+            baseURL: APIConfig.baseURL
+        ) {
+            user.token = nil
+        }
+        try? modelContext.save()
+
         guard let savedUser = savedUsers.first(where: {
             guard let token = $0.token else { return false }
             return !token.isEmpty
@@ -41,6 +52,7 @@ final class AuthSession: ObservableObject {
             let refreshedUser = try await RemoteDataService.shared.fetchCurrentUser()
             refreshedUser.token = token
             update(savedUser, from: refreshedUser)
+            savedUser.apiBaseURL = APIConfig.baseURL
             try? modelContext.save()
             try? await launchDisplay
             state = .signedIn(savedUser)
@@ -76,6 +88,7 @@ final class AuthSession: ObservableObject {
             modelContext.insert(result.user)
             activeUser = result.user
         }
+        activeUser.apiBaseURL = APIConfig.baseURL
 
         for user in savedUsers where user.userID != activeUser.userID {
             user.token = nil

@@ -8,9 +8,7 @@ import CamapKit
 @MainActor
 enum PreviewAPI {
     static var isEnabled: Bool {
-        ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
-            || ProcessInfo.processInfo.arguments.contains("--campura-preview")
-            || Bundle.main.bundleIdentifier == "com.LX.CampuraOne.demo"
+        APIConfig.isPreviewProcess
     }
 
     /// Explicit launch-only QA states. They exercise the same stores as the

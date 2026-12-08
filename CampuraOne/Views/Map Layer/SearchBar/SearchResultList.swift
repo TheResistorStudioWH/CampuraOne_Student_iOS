@@ -153,7 +153,7 @@ struct SearchResultList: View {
     init(
         query: String,
         mode: SearchPickerItem,
-        schoolID: Int? = 1
+        schoolID: Int? = nil
     ) {
         self.query = query
         self.mode = mode

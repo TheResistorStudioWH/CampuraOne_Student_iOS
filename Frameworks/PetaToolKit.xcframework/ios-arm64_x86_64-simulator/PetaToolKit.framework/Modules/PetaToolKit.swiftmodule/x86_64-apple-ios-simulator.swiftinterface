@@ -1,0 +1,137 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Apple Swift version 6.2.4 effective-5.10 (swiftlang-6.2.4.1.4 clang-1700.6.4.2)
+// swift-module-flags: -target x86_64-apple-ios17.0-simulator -enable-objc-interop -enable-library-evolution -static -swift-version 5 -O -module-name PetaToolKit
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.2.4
+import CoreFoundation
+import Foundation
+import Swift
+import SwiftData
+import SwiftUI
+import UIKit
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+extension Foundation.AttributedString {
+  public mutating func mergeAttributes(_ attributes: Foundation.AttributeContainer, in ranges: some Sequence<Range<String.Index>>)
+}
+public enum SimulatorInfo {
+  public static var isSimulator: Swift.Bool {
+    get
+  }
+  public static var deviceName: Swift.String {
+    get
+  }
+  public static var modelIdentifier: Swift.String {
+    get
+  }
+}
+public enum Haptics {
+  public enum Feedback : Swift.CaseIterable, Swift.Sendable {
+    case selection
+    case light
+    case medium
+    case heavy
+    case soft
+    case rigid
+    case success
+    case systemSuccess
+    case warning
+    case failure
+    public static func == (a: PetaToolKit.Haptics.Feedback, b: PetaToolKit.Haptics.Feedback) -> Swift.Bool
+    public typealias AllCases = [PetaToolKit.Haptics.Feedback]
+    nonisolated public static var allCases: [PetaToolKit.Haptics.Feedback] {
+      get
+    }
+    public func hash(into hasher: inout Swift.Hasher)
+    public var hashValue: Swift.Int {
+      get
+    }
+  }
+  @_Concurrency.MainActor public static func play(_ feedback: PetaToolKit.Haptics.Feedback)
+}
+extension Swift.String {
+  public func pinyin(toneMarks: Swift.Bool = false, separator: Swift.String = "") -> Swift.String
+  public func pinyinInitials(lowercased: Swift.Bool = false) -> Swift.String
+}
+extension Swift.Sequence {
+  public func sortedByPinyin(ascending: Swift.Bool = true, by title: (Self.Element) -> Swift.String) -> [Self.Element]
+}
+extension Swift.Sequence where Self.Element == Swift.String {
+  public func sortedByPinyin(ascending: Swift.Bool = true) -> [Swift.String]
+}
+@_Concurrency.MainActor public enum PreviewModelContainer {
+  @_Concurrency.MainActor public static func make(for modelTypes: [any SwiftData.PersistentModel.Type], seed: (SwiftData.ModelContext) throws -> Swift.Void = { _ in }) throws -> SwiftData.ModelContainer
+}
+public enum PreviewEnvironment {
+  public static var isXcodePreview: Swift.Bool {
+    get
+  }
+}
+public enum PreviewRoutingError : Swift.Error, Swift.Equatable, Foundation.LocalizedError {
+  case unhandledRequest
+  #if compiler(>=5.3) && $NonescapableTypes
+  public var errorDescription: Swift.String? {
+    get
+  }
+  #endif
+  public static func == (a: PetaToolKit.PreviewRoutingError, b: PetaToolKit.PreviewRoutingError) -> Swift.Bool
+  public func hash(into hasher: inout Swift.Hasher)
+  public var hashValue: Swift.Int {
+    get
+  }
+}
+public struct PreviewRequestRouter<Request, Response> {
+  public let isEnabled: Swift.Bool
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(isEnabled: Swift.Bool = PreviewEnvironment.isXcodePreview, preview: @escaping (Request) async throws -> Response?)
+  #endif
+  public func perform(_ request: Request, live: (Request) async throws -> Response) async throws -> Response
+}
+extension SwiftUICore.View {
+  @_Concurrency.MainActor @preconcurrency public func readSize(_ onChange: @escaping (CoreFoundation.CGSize) -> Swift.Void) -> some SwiftUICore.View
+  
+}
+extension Swift.String.Encoding {
+  public static let gb18030: Swift.String.Encoding
+}
+public struct DecodedText : Swift.Equatable {
+  public enum Source : Swift.Equatable {
+    case explicit
+    case byteOrderMark
+    case fallback
+    case detected
+    public static func == (a: PetaToolKit.DecodedText.Source, b: PetaToolKit.DecodedText.Source) -> Swift.Bool
+    public func hash(into hasher: inout Swift.Hasher)
+    public var hashValue: Swift.Int {
+      get
+    }
+  }
+  public let text: Swift.String
+  public let encoding: Swift.String.Encoding
+  public let source: PetaToolKit.DecodedText.Source
+  public static func == (a: PetaToolKit.DecodedText, b: PetaToolKit.DecodedText) -> Swift.Bool
+}
+public enum TextDecodingError : Swift.Error, Swift.Equatable, Foundation.LocalizedError {
+  case invalidData(encoding: Swift.String.Encoding)
+  case noMatchingEncoding
+  #if compiler(>=5.3) && $NonescapableTypes
+  public var errorDescription: Swift.String? {
+    get
+  }
+  #endif
+  public static func == (a: PetaToolKit.TextDecodingError, b: PetaToolKit.TextDecodingError) -> Swift.Bool
+}
+public struct TextDecoder {
+  public let fallbackEncodings: [Swift.String.Encoding]
+  public let automaticallyDetectsEncoding: Swift.Bool
+  public init(fallbackEncodings: [Swift.String.Encoding] = [.utf8, .gb18030], automaticallyDetectsEncoding: Swift.Bool = false)
+  #if compiler(>=5.3) && $NonescapableTypes
+  public func decode(_ data: Foundation.Data, encoding explicitEncoding: Swift.String.Encoding? = nil) throws -> PetaToolKit.DecodedText
+  #endif
+}
+public let screen: CoreFoundation.CGRect
+extension PetaToolKit.Haptics.Feedback : Swift.Equatable {}
+extension PetaToolKit.Haptics.Feedback : Swift.Hashable {}
+extension PetaToolKit.PreviewModelContainer : Swift.Sendable {}
+extension PetaToolKit.PreviewRoutingError : Swift.Hashable {}
+extension PetaToolKit.DecodedText.Source : Swift.Hashable {}

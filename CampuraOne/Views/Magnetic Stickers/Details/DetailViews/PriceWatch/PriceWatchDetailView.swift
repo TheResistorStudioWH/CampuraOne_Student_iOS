@@ -176,7 +176,7 @@ private struct PriceWatchTrendCard: View {
                 Spacer()
                 Text("近 \(days) 天 · 元").font(.caption).foregroundStyle(.secondary)
             }
-            ForEach(Array(compared.enumerated()), id: \.element.id) { index, product in
+            ForEachWithIndex(compared, id: \.id) { index, product in
                 summary(product, index: index)
             }
             if allPoints.isEmpty {

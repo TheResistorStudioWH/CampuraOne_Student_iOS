@@ -82,14 +82,14 @@ struct ContentRouteActions: View {
         }
         .confirmationDialog("预计在这里停留多久？", isPresented: $showsWaypointOptions, titleVisibility: .visible) {
             ForEach([0, 2, 5, 10, 15, 30], id: \.self) { minutes in
-                Button(minutes == 0 ? "只途经，不停留" : "停留 \(minutes) 分钟") {
+                Text(minutes == 0 ? "只途经，不停留" : "停留 \(minutes) 分钟").beButton {
                     if let target = waypointTarget {
                         waypointTarget = nil
                         perform(.waypoint, target: target, minutes: Double(minutes))
                     }
                 }
             }
-            Button("取消", role: .cancel) { waypointTarget = nil }
+            Text("取消").beButton(role: .cancel) { waypointTarget = nil }
         } message: {
             Text("停留会计入总用时和上课余量；路线目的地保持不变。")
         }

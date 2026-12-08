@@ -30,7 +30,11 @@ struct CampuraOneApp: App {
         }
     }
 
+    @ViewBuilder
     private var liveContent: some View {
+        if let configurationError = APIConfig.configurationError {
+            APIConfigurationErrorView(message: configurationError.localizedDescription)
+        } else {
             AppRootView()
                 .environmentObject(authSession)
                 .modelContainer(for: [
@@ -48,6 +52,7 @@ struct CampuraOneApp: App {
                     didCheckIcon = true
                     await updateIconForSystemVersion()
                 }
+        }
     }
 
     @MainActor
@@ -74,5 +79,18 @@ struct CampuraOneApp: App {
             Logger(subsystem: Bundle.main.bundleIdentifier ?? "CampuraOne", category: "AppIcon")
                 .error("Unable to apply system-specific app icon: \(error.localizedDescription, privacy: .public)")
         }
+    }
+}
+
+private struct APIConfigurationErrorView: View {
+    let message: String
+
+    var body: some View {
+        ContentUnavailableView(
+            "学校服务器尚未配置",
+            systemImage: "server.rack",
+            description: Text(message)
+        )
+        .padding()
     }
 }

@@ -1,8 +1,22 @@
 import Foundation
 
-enum WatchAccount {
-    static let userName = "demo_student"
-    static let password = "123456"
+/// School-specific builds provide the server origin and fixed watch account
+/// through their own build configuration. Nothing falls back to a shared host.
+struct WatchConfiguration: Sendable {
+    let apiBaseURL: String
+    let userName: String
+    let password: String
+
+    static func from(bundle: Bundle = .main) throws -> WatchConfiguration {
+        let baseURL = try APIConfig.configuredBaseURL(in: bundle)
+        let userName = (bundle.object(forInfoDictionaryKey: "CampuraWatchUserName") as? String)?
+            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let password = bundle.object(forInfoDictionaryKey: "CampuraWatchPassword") as? String ?? ""
+        guard !userName.isEmpty, !password.isEmpty else {
+            throw WatchServiceError.configuration
+        }
+        return WatchConfiguration(apiBaseURL: baseURL, userName: userName, password: password)
+    }
 }
 
 enum WatchCalendarKind: String, CaseIterable, Codable, Identifiable, Sendable {
@@ -28,13 +42,14 @@ struct WatchHTTPResponse: Sendable {
 typealias WatchHTTPTransport = @Sendable (WatchHTTPRequest) async throws -> WatchHTTPResponse
 
 enum WatchServiceError: LocalizedError {
-    case connection, authentication, unavailable, invalidData
+    case connection, authentication, unavailable, invalidData, configuration
     var errorDescription: String? {
         switch self {
         case .connection: "暂时无法连接，请稍后重试"
         case .authentication: "暂时无法获取账户信息，请重试"
         case .unavailable: "暂时无法获取安排，请稍后重试"
         case .invalidData: "无法读取返回的日程，请重试"
+        case .configuration: "手表尚未配置学校服务器和专用账号，请联系学校信息中心。"
         }
     }
 }
@@ -48,7 +63,9 @@ struct WatchStudentScope: Codable, Equatable, Sendable {
 }
 
 struct WatchCalendarDocument: Codable, Sendable {
-    var schemaVersion = 1
+    static let currentSchemaVersion = 2
+    var schemaVersion = WatchCalendarDocument.currentSchemaVersion
+    let apiBaseURL: String
     let account: String
     let userID: Int
     let scope: WatchStudentScope
@@ -91,10 +108,14 @@ actor WatchAPI {
     }
 
     private let transport: WatchHTTPTransport
+    private let configuration: WatchConfiguration
     private var identity: Identity?
     private var authentication: (id: UUID, task: Task<Identity, Error>)?
 
-    init(transport: @escaping WatchHTTPTransport) { self.transport = transport }
+    init(configuration: WatchConfiguration, transport: @escaping WatchHTTPTransport) {
+        self.configuration = configuration
+        self.transport = transport
+    }
 
     func fetch(_ kind: WatchCalendarKind) async throws -> WatchCalendarDocument {
         var current = try await authenticatedIdentity()
@@ -109,7 +130,8 @@ actor WatchAPI {
         let result: CalendarContent = try decode(response)
         try WatchCalendarData.validateICS(result.content)
         return WatchCalendarDocument(
-            account: WatchAccount.userName, userID: current.userID, scope: current.scope,
+            apiBaseURL: configuration.apiBaseURL, account: configuration.userName,
+            userID: current.userID, scope: current.scope,
             kind: kind, content: result.content, fetchedAt: Date()
         )
     }
@@ -123,8 +145,9 @@ actor WatchAPI {
             let transport = self.transport
             let task = Task<Identity, Error> {
                 let response = try await transport(WatchHTTPRequest(
-                    path: APIConfig.api_auth(APIConfig.AuthPath.login), method: .post,
-                    parameters: ["userName": WatchAccount.userName, "password": WatchAccount.password]
+                    path: configuration.apiBaseURL + "/api/auth/user/student" + APIConfig.AuthPath.login,
+                    method: .post,
+                    parameters: ["userName": configuration.userName, "password": configuration.password]
                 ))
                 if Self.isUnauthorized(response) { throw WatchServiceError.authentication }
                 let login: Login = try Self.decode(response)
@@ -133,7 +156,8 @@ actor WatchAPI {
                     throw WatchServiceError.authentication
                 }
                 let profile = try await transport(WatchHTTPRequest(
-                    path: APIConfig.api_download(APIConfig.DLPath.studentProfile), token: login.token
+                    path: APIConfig.api_download(APIConfig.DLPath.studentProfile, baseURL: configuration.apiBaseURL),
+                    token: login.token
                 ))
                 let scope: WatchStudentScope = try Self.decode(profile)
                 guard scope.studentID == studentID, scope.schoolID > 0,
@@ -168,7 +192,10 @@ actor WatchAPI {
             parameters["classID"] = String(identity.scope.classID)
         }
         return try await transport(WatchHTTPRequest(
-            path: APIConfig.api_download(kind == .courses ? APIConfig.DLPath.courseTable : APIConfig.DLPath.schoolCalendar),
+            path: APIConfig.api_download(
+                kind == .courses ? APIConfig.DLPath.courseTable : APIConfig.DLPath.schoolCalendar,
+                baseURL: configuration.apiBaseURL
+            ),
             parameters: parameters, token: identity.token
         ))
     }
@@ -195,15 +222,21 @@ actor WatchAPI {
 
 actor WatchDocumentCache {
     private let directory: URL
-    init(directory: URL = URL.applicationSupportDirectory.appendingPathComponent("WatchCalendars", isDirectory: true)) {
+    private let configuration: WatchConfiguration
+    init(
+        configuration: WatchConfiguration,
+        directory: URL = URL.applicationSupportDirectory.appendingPathComponent("WatchCalendars", isDirectory: true)
+    ) {
         self.directory = directory
+        self.configuration = configuration
     }
 
     func load(_ kind: WatchCalendarKind) -> WatchCalendarDocument? {
         guard let data = try? Data(contentsOf: path(kind)),
               let document = try? JSONDecoder().decode(WatchCalendarDocument.self, from: data),
-              document.schemaVersion == 1, document.kind == kind,
-              document.account == WatchAccount.userName,
+              document.schemaVersion == WatchCalendarDocument.currentSchemaVersion, document.kind == kind,
+              document.apiBaseURL == configuration.apiBaseURL,
+              document.account == configuration.userName,
               (try? WatchCalendarData.validateICS(document.content)) != nil else { return nil }
         return document
     }

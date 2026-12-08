@@ -532,6 +532,7 @@ final class RemoteDataService {
 
         let user = JSONMapper.makeAppUser(from: data["user"])
         user.token = token
+        user.apiBaseURL = APIConfig.baseURL
 
         APIClient.shared.setToken(token)
         

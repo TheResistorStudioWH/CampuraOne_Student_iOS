@@ -1,0 +1,768 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Apple Swift version 6.2.4 effective-5.10 (swiftlang-6.2.4.1.4 clang-1700.6.4.2)
+// swift-module-flags: -target arm64_32-apple-watchos10.0 -enable-objc-interop -enable-library-evolution -static -swift-version 5 -O -module-name PetaKitUIX
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.2.4
+import Combine
+import Foundation
+import PetaToolKit
+import Swift
+import SwiftUI
+import _Concurrency
+import _StringProcessing
+import _SwiftConcurrencyShims
+public struct CalendarDateRailStyle {
+  public var candidateColor: SwiftUICore.Color
+  public var selectedColor: SwiftUICore.Color
+  public var todayColor: SwiftUICore.Color
+  public var minorTickColor: SwiftUICore.Color
+  public var majorTickLength: CoreFoundation.CGFloat
+  public var minorTickLength: CoreFoundation.CGFloat
+  public var majorTickThickness: CoreFoundation.CGFloat
+  public var minorTickThickness: CoreFoundation.CGFloat
+  public var magnification: CoreFoundation.CGFloat
+  public var gestureSensitivity: Swift.Double
+  public var width: CoreFoundation.CGFloat
+  public var hapticsEnabled: Swift.Bool
+  public var edgePagingInterval: Swift.Double
+  public init()
+}
+@_Concurrency.MainActor @preconcurrency public struct CalendarDateRail : SwiftUICore.View {
+  #if compiler(>=5.3) && $NonescapableTypes
+  @_Concurrency.MainActor @preconcurrency public init(selectedDate: SwiftUICore.Binding<Foundation.Date>, range: Swift.ClosedRange<Foundation.Date>? = nil, calendar: Foundation.Calendar = .current, style: PetaKitUIX.CalendarDateRailStyle = .init(), label: ((Foundation.Date) -> Swift.String)? = nil)
+  #endif
+  @_Concurrency.MainActor @preconcurrency public var body: some SwiftUICore.View {
+    get
+  }
+  public typealias Body = @_opaqueReturnTypeOf("$s10PetaKitUIX16CalendarDateRailV4bodyQrvp", 0) __
+}
+public struct CalendarDayTimelineStyle {
+  public var visibleHours: Swift.ClosedRange<Swift.Int>
+  public var hourHeight: CoreFoundation.CGFloat
+  public var minimumEventHeight: CoreFoundation.CGFloat
+  public var timeColumnWidth: CoreFoundation.CGFloat
+  public var columnSpacing: CoreFoundation.CGFloat
+  public var lineColor: SwiftUICore.Color
+  public var timeLabelColor: SwiftUICore.Color
+  public var eventTitleFont: SwiftUICore.Font
+  public var eventDetailFont: SwiftUICore.Font
+  public var nowColor: SwiftUICore.Color
+  public var backgroundColor: SwiftUICore.Color
+  public var eventColor: SwiftUICore.Color?
+  public var eventBackgroundOpacity: Swift.Double
+  public var cornerRadius: CoreFoundation.CGFloat
+  public var showsNowIndicator: Swift.Bool
+  public var showsHalfHourLines: Swift.Bool
+  public var scrolls: Swift.Bool
+  public var initialScrollHour: Swift.Int?
+  public init()
+}
+@_Concurrency.MainActor @preconcurrency public struct CalendarDayTimeline : SwiftUICore.View {
+  #if compiler(>=5.3) && $NonescapableTypes
+  @_Concurrency.MainActor @preconcurrency public init(date: Foundation.Date, events: [PetaKitUIX.CalendarTimelineEvent], calendar: Foundation.Calendar = .current, style: PetaKitUIX.CalendarDayTimelineStyle = .init(), onSelect: ((PetaKitUIX.CalendarTimelineEvent) -> Swift.Void)? = nil)
+  #endif
+  #if compiler(>=5.3) && $NonescapableTypes
+  @_Concurrency.MainActor @preconcurrency public init<Content>(date: Foundation.Date, events: [PetaKitUIX.CalendarTimelineEvent], calendar: Foundation.Calendar = .current, style: PetaKitUIX.CalendarDayTimelineStyle = .init(), onSelect: ((PetaKitUIX.CalendarTimelineEvent) -> Swift.Void)? = nil, @SwiftUICore.ViewBuilder eventContent: @escaping (PetaKitUIX.CalendarTimelineEvent) -> Content) where Content : SwiftUICore.View
+  #endif
+  @_Concurrency.MainActor @preconcurrency public var body: some SwiftUICore.View {
+    get
+  }
+  public typealias Body = @_opaqueReturnTypeOf("$s10PetaKitUIX19CalendarDayTimelineV4bodyQrvp", 0) __
+}
+
+public struct CalendarTimelineEvent : Swift.Identifiable {
+  public var id: Swift.String
+  public var title: Swift.String
+  public var start: Foundation.Date
+  public var end: Foundation.Date
+  public var location: Swift.String?
+  public var isAllDay: Swift.Bool
+  public var color: SwiftUICore.Color
+  #if compiler(>=5.3) && $NonescapableTypes
+  public init(id: Swift.String, title: Swift.String, start: Foundation.Date, end: Foundation.Date, location: Swift.String? = nil, isAllDay: Swift.Bool = false, color: SwiftUICore.Color = .accentColor)
+  #endif
+  public typealias ID = Swift.String
+}
+public struct CrownDatePickerStyle {
+  public var selectedColor: SwiftUICore.Color
+  public var candidateColor: SwiftUICore.Color
+  public var dimColor: SwiftUICore.Color
+  public var dimOpacity: Swift.Double
+  public var selectedFontSize: CoreFoundation.CGFloat
+  public var candidateFontSize: CoreFoundation.CGFloat
+  public var rowHeight: CoreFoundation.CGFloat
+  public var sensitivity: SwiftUI.DigitalCrownRotationalSensitivity
+  public var hapticsEnabled: Swift.Bool
+  public var initiallyEditing: Swift.Bool
+  public init()
+}
+@_Concurrency.MainActor @preconcurrency public struct CrownDatePicker<Content> : SwiftUICore.View where Content : SwiftUICore.View {
+  #if compiler(>=5.3) && $NonescapableTypes
+  @_Concurrency.MainActor @preconcurrency public init(selectedDate: SwiftUICore.Binding<Foundation.Date>, range: Swift.ClosedRange<Foundation.Date>, calendar: Foundation.Calendar = .current, style: PetaKitUIX.CrownDatePickerStyle = .init(), label: ((Foundation.Date) -> Swift.String)? = nil, @SwiftUICore.ViewBuilder content: () -> Content)
+  #endif
+  @_Concurrency.MainActor @preconcurrency public var body: some SwiftUICore.View {
+    get
+  }
+  public typealias Body = @_opaqueReturnTypeOf("$s10PetaKitUIX15CrownDatePickerV4bodyQrvp", 0) __<Content>
+}
+@_Concurrency.MainActor @preconcurrency public struct AdaptiveForegroundColorModifier : SwiftUICore.ViewModifier {
+  @_Concurrency.MainActor @preconcurrency public var lightModeColor: SwiftUICore.Color
+  @_Concurrency.MainActor @preconcurrency public var darkModeColor: SwiftUICore.Color
+  @_Concurrency.MainActor @preconcurrency public init(lightModeColor: SwiftUICore.Color, darkModeColor: SwiftUICore.Color)
+  @_Concurrency.MainActor @preconcurrency public func body(content: PetaKitUIX.AdaptiveForegroundColorModifier.Content) -> some SwiftUICore.View
+  
+  public typealias Body = @_opaqueReturnTypeOf("$s10PetaKitUIX31AdaptiveForegroundColorModifierV4body7contentQr7SwiftUI05_ViewG8_ContentVyACG_tF", 0) __
+}
+public enum mystyle {
+  case label
+  case background
+  public static func == (a: PetaKitUIX.mystyle, b: PetaKitUIX.mystyle) -> Swift.Bool
+  public func hash(into hasher: inout Swift.Hasher)
+  public var hashValue: Swift.Int {
+    get
+  }
+}
+extension SwiftUICore.View {
+  @_Concurrency.MainActor @preconcurrency public func foregroundColorScheme(light lightModeColor: SwiftUICore.Color, dark darkModeColor: SwiftUICore.Color) -> some SwiftUICore.View
+  
+}
+public struct ColorSchemeValue<Value> {
+  public let light: Value
+  public let dark: Value
+  public init(light: Value, dark: Value)
+  public func value(_ colorScheme: SwiftUICore.ColorScheme) -> Value
+}
+extension Swift.Double {
+  public static func colorScheme(light: Swift.Double, dark: Swift.Double, _ colorScheme: SwiftUICore.ColorScheme) -> Swift.Double
+}
+extension CoreFoundation.CGFloat {
+  public static func colorScheme(light: CoreFoundation.CGFloat, dark: CoreFoundation.CGFloat, _ colorScheme: SwiftUICore.ColorScheme) -> CoreFoundation.CGFloat
+}
+extension CoreFoundation.CGSize {
+  public static func colorScheme(light: CoreFoundation.CGSize, dark: CoreFoundation.CGSize, _ colorScheme: SwiftUICore.ColorScheme) -> CoreFoundation.CGSize
+}
+extension SwiftUICore.Color {
+  public static func random(randomOpacity: Swift.Bool = false) -> SwiftUICore.Color
+}
+public class ConfettiCenterVM : Foundation.ObservableObject {
+  @Combine.Published @_projectedValueProperty($confettiNumber) public var confettiNumber: Swift.Int {
+    get
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    set
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    _modify
+  }
+  public var $confettiNumber: Combine.Published<Swift.Int>.Publisher {
+    get
+    @available(iOS 14.0, tvOS 14.0, watchOS 7.0, macOS 11.0, *)
+    set
+  }
+  @Combine.Published @_projectedValueProperty($confettiTypes) public var confettiTypes: [PetaKitUIX.ConfettiType] {
+    get
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    set
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    _modify
+  }
+  public var $confettiTypes: Combine.Published<[PetaKitUIX.ConfettiType]>.Publisher {
+    get
+    @available(iOS 14.0, tvOS 14.0, watchOS 7.0, macOS 11.0, *)
+    set
+  }
+  @Combine.Published @_projectedValueProperty($colors) public var colors: [SwiftUICore.Color] {
+    get
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    set
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    _modify
+  }
+  public var $colors: Combine.Published<[SwiftUICore.Color]>.Publisher {
+    get
+    @available(iOS 14.0, tvOS 14.0, watchOS 7.0, macOS 11.0, *)
+    set
+  }
+  @Combine.Published @_projectedValueProperty($confettiSize) public var confettiSize: CoreFoundation.CGFloat {
+    get
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    set
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    _modify
+  }
+  public var $confettiSize: Combine.Published<CoreFoundation.CGFloat>.Publisher {
+    get
+    @available(iOS 14.0, tvOS 14.0, watchOS 7.0, macOS 11.0, *)
+    set
+  }
+  @Combine.Published @_projectedValueProperty($dropHeight) public var dropHeight: CoreFoundation.CGFloat {
+    get
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    set
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    _modify
+  }
+  public var $dropHeight: Combine.Published<CoreFoundation.CGFloat>.Publisher {
+    get
+    @available(iOS 14.0, tvOS 14.0, watchOS 7.0, macOS 11.0, *)
+    set
+  }
+  @Combine.Published @_projectedValueProperty($fadesOut) public var fadesOut: Swift.Bool {
+    get
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    set
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    _modify
+  }
+  public var $fadesOut: Combine.Published<Swift.Bool>.Publisher {
+    get
+    @available(iOS 14.0, tvOS 14.0, watchOS 7.0, macOS 11.0, *)
+    set
+  }
+  @Combine.Published @_projectedValueProperty($fireworkEffect) public var fireworkEffect: Swift.Bool {
+    get
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    set
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    _modify
+  }
+  public var $fireworkEffect: Combine.Published<Swift.Bool>.Publisher {
+    get
+    @available(iOS 14.0, tvOS 14.0, watchOS 7.0, macOS 11.0, *)
+    set
+  }
+  @Combine.Published @_projectedValueProperty($opacity) public var opacity: Swift.Double {
+    get
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    set
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    _modify
+  }
+  public var $opacity: Combine.Published<Swift.Double>.Publisher {
+    get
+    @available(iOS 14.0, tvOS 14.0, watchOS 7.0, macOS 11.0, *)
+    set
+  }
+  @Combine.Published @_projectedValueProperty($openingAngle) public var openingAngle: SwiftUICore.Angle {
+    get
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    set
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    _modify
+  }
+  public var $openingAngle: Combine.Published<SwiftUICore.Angle>.Publisher {
+    get
+    @available(iOS 14.0, tvOS 14.0, watchOS 7.0, macOS 11.0, *)
+    set
+  }
+  @Combine.Published @_projectedValueProperty($closingAngle) public var closingAngle: SwiftUICore.Angle {
+    get
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    set
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    _modify
+  }
+  public var $closingAngle: Combine.Published<SwiftUICore.Angle>.Publisher {
+    get
+    @available(iOS 14.0, tvOS 14.0, watchOS 7.0, macOS 11.0, *)
+    set
+  }
+  @Combine.Published @_projectedValueProperty($radius) public var radius: CoreFoundation.CGFloat {
+    get
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    set
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    _modify
+  }
+  public var $radius: Combine.Published<CoreFoundation.CGFloat>.Publisher {
+    get
+    @available(iOS 14.0, tvOS 14.0, watchOS 7.0, macOS 11.0, *)
+    set
+  }
+  @Combine.Published @_projectedValueProperty($repetitions) public var repetitions: Swift.Int {
+    get
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    set
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    _modify
+  }
+  public var $repetitions: Combine.Published<Swift.Int>.Publisher {
+    get
+    @available(iOS 14.0, tvOS 14.0, watchOS 7.0, macOS 11.0, *)
+    set
+  }
+  @Combine.Published @_projectedValueProperty($repetitionInterval) public var repetitionInterval: Swift.Double {
+    get
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    set
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    _modify
+  }
+  public var $repetitionInterval: Combine.Published<Swift.Double>.Publisher {
+    get
+    @available(iOS 14.0, tvOS 14.0, watchOS 7.0, macOS 11.0, *)
+    set
+  }
+  @Combine.Published @_projectedValueProperty($explosionAnimationDuration) public var explosionAnimationDuration: Swift.Double {
+    get
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    set
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    _modify
+  }
+  public var $explosionAnimationDuration: Combine.Published<Swift.Double>.Publisher {
+    get
+    @available(iOS 14.0, tvOS 14.0, watchOS 7.0, macOS 11.0, *)
+    set
+  }
+  @Combine.Published @_projectedValueProperty($dropAnimationDuration) public var dropAnimationDuration: Swift.Double {
+    get
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    set
+    @available(iOS 13.0, tvOS 13.0, watchOS 6.0, macOS 10.15, *)
+    _modify
+  }
+  public var $dropAnimationDuration: Combine.Published<Swift.Double>.Publisher {
+    get
+    @available(iOS 14.0, tvOS 14.0, watchOS 7.0, macOS 11.0, *)
+    set
+  }
+  public init(confettiNumber: Swift.Int = 200, confettiTypes: [PetaKitUIX.ConfettiType] = ConfettiType.allCases, colors: [SwiftUICore.Color] = [Color.red, Color.blue, Color.pink, Color.green, Color.yellow, Color.indigo, Color.cyan, Color.white, Color.gray, Color.mint, Color.orange, Color.teal, Color.purple, Color.orange, Color.black], confettiSize: CoreFoundation.CGFloat = 12, dropHeight: CoreFoundation.CGFloat = {
+            return screen.height * 1.7
+        }(), fadesOut: Swift.Bool = true, fireworkEffect: Swift.Bool = false, opacity: Swift.Double = 1.0, openingAngle: SwiftUICore.Angle = .degrees(60), closingAngle: SwiftUICore.Angle = .degrees(120), radius: CoreFoundation.CGFloat = {
+            return screen.width * 1.8
+        }(), repetitions: Swift.Int = 0, repetitionInterval: Swift.Double = 1.0, explosionAnimDuration: Swift.Double = 0.4, dropAnimationDuration: Swift.Double = 4.3)
+  public func getShapes() -> [SwiftUICore.AnyView]
+  public func getAnimDuration() -> CoreFoundation.CGFloat
+  public typealias ObjectWillChangePublisher = Combine.ObservableObjectPublisher
+  @objc deinit
+}
+public enum ConfettiType : Swift.CaseIterable, Swift.Hashable {
+  public enum Shape {
+    case circle
+    case triangle
+    case square
+    case slimRectangle
+    case roundedCross
+    public static func == (a: PetaKitUIX.ConfettiType.Shape, b: PetaKitUIX.ConfettiType.Shape) -> Swift.Bool
+    public func hash(into hasher: inout Swift.Hasher)
+    public var hashValue: Swift.Int {
+      get
+    }
+  }
+  case shape(PetaKitUIX.ConfettiType.Shape)
+  case text(Swift.String)
+  case sfSymbol(symbolName: Swift.String)
+  public var view: SwiftUICore.AnyView {
+    get
+  }
+  public static var allCases: [PetaKitUIX.ConfettiType] {
+    get
+  }
+  public static func == (a: PetaKitUIX.ConfettiType, b: PetaKitUIX.ConfettiType) -> Swift.Bool
+  public typealias AllCases = [PetaKitUIX.ConfettiType]
+  public func hash(into hasher: inout Swift.Hasher)
+  public var hashValue: Swift.Int {
+    get
+  }
+}
+public struct Triangle : SwiftUICore.Shape {
+  public init()
+  nonisolated public func path(in rect: CoreFoundation.CGRect) -> SwiftUICore.Path
+  public typealias AnimatableData = SwiftUICore.EmptyAnimatableData
+  public typealias Body = SwiftUICore._ShapeView<PetaKitUIX.Triangle, SwiftUICore.ForegroundStyle>
+}
+public struct RoundedCross : SwiftUICore.Shape {
+  public init()
+  nonisolated public func path(in rect: CoreFoundation.CGRect) -> SwiftUICore.Path
+  public typealias AnimatableData = SwiftUICore.EmptyAnimatableData
+  public typealias Body = SwiftUICore._ShapeView<PetaKitUIX.RoundedCross, SwiftUICore.ForegroundStyle>
+}
+public struct SlimRectangle : SwiftUICore.Shape {
+  public init()
+  nonisolated public func path(in rect: CoreFoundation.CGRect) -> SwiftUICore.Path
+  public typealias AnimatableData = SwiftUICore.EmptyAnimatableData
+  public typealias Body = SwiftUICore._ShapeView<PetaKitUIX.SlimRectangle, SwiftUICore.ForegroundStyle>
+}
+@_Concurrency.MainActor @preconcurrency public struct ConfettiView : SwiftUICore.View {
+  @_Concurrency.MainActor @preconcurrency public init(counter: SwiftUICore.Binding<Swift.Int>)
+  @_Concurrency.MainActor @preconcurrency public init(counter: SwiftUICore.Binding<Swift.Int>, confettiVM: PetaKitUIX.ConfettiCenterVM)
+  @_Concurrency.MainActor @preconcurrency public var body: some SwiftUICore.View {
+    get
+  }
+  public typealias Body = @_opaqueReturnTypeOf("$s10PetaKitUIX12ConfettiViewV4bodyQrvp", 0) __
+}
+@_Concurrency.MainActor @preconcurrency public struct ConfettiContainer : SwiftUICore.View {
+  @_Concurrency.MainActor @preconcurrency public init(confettiVM: PetaKitUIX.ConfettiCenterVM, finishedAnimationCounter: SwiftUICore.Binding<Swift.Int>)
+  @_Concurrency.MainActor @preconcurrency public var body: some SwiftUICore.View {
+    get
+  }
+  public typealias Body = @_opaqueReturnTypeOf("$s10PetaKitUIX17ConfettiContainerV4bodyQrvp", 0) __
+}
+@_Concurrency.MainActor @preconcurrency public struct ConfettiFrame : SwiftUICore.View {
+  @_Concurrency.MainActor @preconcurrency public init(confettiVM: PetaKitUIX.ConfettiCenterVM)
+  @_Concurrency.MainActor @preconcurrency public var body: some SwiftUICore.View {
+    get
+  }
+  public typealias Body = @_opaqueReturnTypeOf("$s10PetaKitUIX13ConfettiFrameV4bodyQrvp", 0) __
+}
+@_Concurrency.MainActor @preconcurrency public struct ConfettiItem : SwiftUICore.View {
+  @_Concurrency.MainActor @preconcurrency public init(shape: SwiftUICore.AnyView, color: SwiftUICore.Color)
+  @_Concurrency.MainActor @preconcurrency public var body: some SwiftUICore.View {
+    get
+  }
+  public typealias Body = @_opaqueReturnTypeOf("$s10PetaKitUIX12ConfettiItemV4bodyQrvp", 0) __
+}
+public struct ConfettiTapPayload {
+  public let tapX: CoreFoundation.CGFloat
+  public let tapY: CoreFoundation.CGFloat
+  public init(tapX: CoreFoundation.CGFloat, tapY: CoreFoundation.CGFloat)
+}
+public let confettiTapPipe: Combine.PassthroughSubject<PetaKitUIX.ConfettiTapPayload, Swift.Never>
+extension SwiftUICore.View {
+  #if compiler(>=5.3) && $NonescapableTypes
+  @_Concurrency.MainActor @preconcurrency public func confetti(counter: SwiftUICore.Binding<Swift.Int>, configuration: PetaKitUIX.ConfettiCenterVM? = nil, origin: SwiftUICore.UnitPoint = .center) -> some SwiftUICore.View
+  
+  #endif
+}
+@_Concurrency.MainActor @preconcurrency public struct CelebrationConfettiButtonStyle : SwiftUI.ButtonStyle {
+  #if compiler(>=5.3) && $NonescapableTypes
+  @_Concurrency.MainActor @preconcurrency public init(listenToGlobalEvents: Swift.Bool = false, configuration: PetaKitUIX.ConfettiCenterVM? = nil)
+  #endif
+  @_Concurrency.MainActor @preconcurrency public func makeBody(configuration: PetaKitUIX.CelebrationConfettiButtonStyle.Configuration) -> some SwiftUICore.View
+  
+  public typealias Body = @_opaqueReturnTypeOf("$s10PetaKitUIX30CelebrationConfettiButtonStyleV8makeBody13configurationQr7SwiftUI0fG13ConfigurationV_tF", 0) __
+}
+
+extension SwiftUICore.View {
+  @_Concurrency.MainActor @preconcurrency public func celebrateTapPosition(dismissAfter: Swift.Double = 3.5, onComplete: @escaping () -> Swift.Void = {}) -> some SwiftUICore.Gesture
+  
+}
+@_Concurrency.MainActor @preconcurrency public struct LoadingProgressView_Seal<LoadingView> : SwiftUICore.View where LoadingView : SwiftUICore.View {
+  @_Concurrency.MainActor @preconcurrency public var loadingView: () -> LoadingView
+  @_Concurrency.MainActor @preconcurrency public init(loadingView: @escaping () -> LoadingView)
+  @_Concurrency.MainActor @preconcurrency public var body: some SwiftUICore.View {
+    get
+  }
+  public typealias Body = @_opaqueReturnTypeOf("$s10PetaKitUIX24LoadingProgressView_SealV4bodyQrvp", 0) __<LoadingView>
+}
+
+public struct MusicLyricsStyle {
+  public var spacing: CoreFoundation.CGFloat
+  public var horizontalPadding: CoreFoundation.CGFloat
+  public var inactiveOpacity: Swift.Double
+  public init()
+}
+@_Concurrency.MainActor @preconcurrency public struct MusicLyrics<Data, ID, Line> : SwiftUICore.View where Data : Swift.RandomAccessCollection, ID : Swift.Hashable, Line : SwiftUICore.View {
+  #if compiler(>=5.3) && $NonescapableTypes
+  @_Concurrency.MainActor @preconcurrency public init(_ data: Data, id: Swift.KeyPath<Data.Element, ID>, activeLine: ID?, followsPlayback: Swift.Bool = true, style: PetaKitUIX.MusicLyricsStyle = .init(), onSelect: ((Data.Element) -> Swift.Void)? = nil, @SwiftUICore.ViewBuilder line: @escaping (Data.Element, Swift.Bool) -> Line)
+  #endif
+  @_Concurrency.MainActor @preconcurrency public var body: some SwiftUICore.View {
+    get
+  }
+  public typealias Body = @_opaqueReturnTypeOf("$s10PetaKitUIX11MusicLyricsV4bodyQrvp", 0) __<Data, ID, Line>
+}
+extension PetaKitUIX.MusicLyrics where ID == Data.Element.ID, Data.Element : Swift.Identifiable {
+  #if compiler(>=5.3) && $NonescapableTypes
+  @_Concurrency.MainActor @preconcurrency public init(_ data: Data, activeLine: ID?, followsPlayback: Swift.Bool = true, style: PetaKitUIX.MusicLyricsStyle = .init(), onSelect: ((Data.Element) -> Swift.Void)? = nil, @SwiftUICore.ViewBuilder line: @escaping (Data.Element, Swift.Bool) -> Line)
+  #endif
+}
+public struct MusicPlaybackControlsStyle {
+  public var buttonSize: CoreFoundation.CGFloat
+  public var playButtonSize: CoreFoundation.CGFloat
+  public var spacing: CoreFoundation.CGFloat
+  public var foregroundColor: SwiftUICore.Color
+  public var backgroundOpacity: Swift.Double
+  public var previousLabel: SwiftUICore.LocalizedStringKey
+  public var playLabel: SwiftUICore.LocalizedStringKey
+  public var pauseLabel: SwiftUICore.LocalizedStringKey
+  public var nextLabel: SwiftUICore.LocalizedStringKey
+  public init()
+}
+@_Concurrency.MainActor @preconcurrency public struct MusicPlaybackControls : SwiftUICore.View {
+  @_Concurrency.MainActor @preconcurrency public init(isPlaying: Swift.Bool, canPlay: Swift.Bool = true, canSkipPrevious: Swift.Bool = true, canSkipNext: Swift.Bool = true, style: PetaKitUIX.MusicPlaybackControlsStyle = .init(), onPrevious: @escaping () -> Swift.Void, onTogglePlayback: @escaping () -> Swift.Void, onNext: @escaping () -> Swift.Void)
+  @_Concurrency.MainActor @preconcurrency public var body: some SwiftUICore.View {
+    get
+  }
+  public typealias Body = @_opaqueReturnTypeOf("$s10PetaKitUIX21MusicPlaybackControlsV4bodyQrvp", 0) __
+}
+public enum MusicQueueScope {
+  case all
+  case fromSelection
+  public static func == (a: PetaKitUIX.MusicQueueScope, b: PetaKitUIX.MusicQueueScope) -> Swift.Bool
+  public func hash(into hasher: inout Swift.Hasher)
+  public var hashValue: Swift.Int {
+    get
+  }
+}
+
+
+
+
+
+
+@_Concurrency.MainActor @preconcurrency public struct MusicQueue<Data, ID, Row> : SwiftUICore.View where Data : Swift.RandomAccessCollection, ID : Swift.Hashable, Row : SwiftUICore.View {
+  #if compiler(>=5.3) && $NonescapableTypes
+  @_Concurrency.MainActor @preconcurrency public init(_ data: Data, id: Swift.KeyPath<Data.Element, ID>, selection: SwiftUICore.Binding<ID?>, scope: PetaKitUIX.MusicQueueScope = .fromSelection, @SwiftUICore.ViewBuilder row: @escaping (Data.Element, Swift.Bool) -> Row)
+  #endif
+  @_Concurrency.MainActor @preconcurrency public var body: some SwiftUICore.View {
+    get
+  }
+  public typealias Body = @_opaqueReturnTypeOf("$s10PetaKitUIX10MusicQueueV4bodyQrvp", 0) __<Data, ID, Row>
+}
+extension PetaKitUIX.MusicQueue where ID == Data.Element.ID, Data.Element : Swift.Identifiable {
+  #if compiler(>=5.3) && $NonescapableTypes
+  @_Concurrency.MainActor @preconcurrency public init(_ data: Data, selection: SwiftUICore.Binding<ID?>, scope: PetaKitUIX.MusicQueueScope = .fromSelection, @SwiftUICore.ViewBuilder row: @escaping (Data.Element, Swift.Bool) -> Row)
+  #endif
+}
+@_Concurrency.MainActor @preconcurrency public struct MusicQueueRow<Artwork> : SwiftUICore.View where Artwork : SwiftUICore.View {
+  @_Concurrency.MainActor @preconcurrency public init(title: Swift.String, subtitle: Swift.String = "", isCurrent: Swift.Bool = false, artworkSize: CoreFoundation.CGFloat = 34, @SwiftUICore.ViewBuilder artwork: () -> Artwork)
+  @_Concurrency.MainActor @preconcurrency public var body: some SwiftUICore.View {
+    get
+  }
+  public typealias Body = @_opaqueReturnTypeOf("$s10PetaKitUIX13MusicQueueRowV4bodyQrvp", 0) __<Artwork>
+}
+public struct WatchMusicPlayerStyle {
+  public var coverflow: PetaKitUIX.SwipeCoverflowStyle
+  public var controls: PetaKitUIX.MusicPlaybackControlsStyle
+  public var queueScope: PetaKitUIX.MusicQueueScope
+  public var queueArtworkSize: CoreFoundation.CGFloat
+  public var toolbarArtworkSize: CoreFoundation.CGFloat
+  public var backgroundBlur: CoreFoundation.CGFloat
+  public var emptyQueueText: SwiftUICore.LocalizedStringKey
+  public init()
+}
+@_Concurrency.MainActor @preconcurrency public struct WatchMusicPlayer<Data, ID, Artwork, Lyrics> : SwiftUICore.View where Data : Swift.RandomAccessCollection, ID : Swift.Hashable, Artwork : SwiftUICore.View, Lyrics : SwiftUICore.View {
+  #if compiler(>=5.3) && $NonescapableTypes
+  @_Concurrency.MainActor @preconcurrency public init(_ data: Data, id: Swift.KeyPath<Data.Element, ID>, selection: SwiftUICore.Binding<ID?>, isPlaying: Swift.Bool, title: @escaping (Data.Element) -> Swift.String, subtitle: @escaping (Data.Element) -> Swift.String = { _ in "" }, style: PetaKitUIX.WatchMusicPlayerStyle = .init(), isFavorite: @escaping (Data.Element) -> Swift.Bool = { _ in false }, onToggleFavorite: ((Data.Element) -> Swift.Void)? = nil, onOutput: (() -> Swift.Void)? = nil, onMore: ((Data.Element) -> Swift.Void)? = nil, onTogglePlayback: @escaping () -> Swift.Void, @SwiftUICore.ViewBuilder artwork: @escaping (Data.Element) -> Artwork, @SwiftUICore.ViewBuilder lyrics: @escaping (Data.Element) -> Lyrics)
+  #endif
+  @_Concurrency.MainActor @preconcurrency public var body: some SwiftUICore.View {
+    get
+  }
+  public typealias Body = @_opaqueReturnTypeOf("$s10PetaKitUIX16WatchMusicPlayerV4bodyQrvp", 0) __<Data, ID, Artwork, Lyrics>
+}
+extension PetaKitUIX.WatchMusicPlayer where Lyrics == SwiftUICore.EmptyView {
+  #if compiler(>=5.3) && $NonescapableTypes
+  @_Concurrency.MainActor @preconcurrency public init(_ data: Data, id: Swift.KeyPath<Data.Element, ID>, selection: SwiftUICore.Binding<ID?>, isPlaying: Swift.Bool, title: @escaping (Data.Element) -> Swift.String, subtitle: @escaping (Data.Element) -> Swift.String = { _ in "" }, style: PetaKitUIX.WatchMusicPlayerStyle = .init(), isFavorite: @escaping (Data.Element) -> Swift.Bool = { _ in false }, onToggleFavorite: ((Data.Element) -> Swift.Void)? = nil, onOutput: (() -> Swift.Void)? = nil, onMore: ((Data.Element) -> Swift.Void)? = nil, onTogglePlayback: @escaping () -> Swift.Void, @SwiftUICore.ViewBuilder artwork: @escaping (Data.Element) -> Artwork)
+  #endif
+}
+extension PetaKitUIX.WatchMusicPlayer where ID == Data.Element.ID, Data.Element : Swift.Identifiable {
+  #if compiler(>=5.3) && $NonescapableTypes
+  @_Concurrency.MainActor @preconcurrency public init(_ data: Data, selection: SwiftUICore.Binding<ID?>, isPlaying: Swift.Bool, title: @escaping (Data.Element) -> Swift.String, subtitle: @escaping (Data.Element) -> Swift.String = { _ in "" }, style: PetaKitUIX.WatchMusicPlayerStyle = .init(), isFavorite: @escaping (Data.Element) -> Swift.Bool = { _ in false }, onToggleFavorite: ((Data.Element) -> Swift.Void)? = nil, onOutput: (() -> Swift.Void)? = nil, onMore: ((Data.Element) -> Swift.Void)? = nil, onTogglePlayback: @escaping () -> Swift.Void, @SwiftUICore.ViewBuilder artwork: @escaping (Data.Element) -> Artwork, @SwiftUICore.ViewBuilder lyrics: @escaping (Data.Element) -> Lyrics)
+  #endif
+}
+extension PetaKitUIX.WatchMusicPlayer where ID == Data.Element.ID, Lyrics == SwiftUICore.EmptyView, Data.Element : Swift.Identifiable {
+  #if compiler(>=5.3) && $NonescapableTypes
+  @_Concurrency.MainActor @preconcurrency public init(_ data: Data, selection: SwiftUICore.Binding<ID?>, isPlaying: Swift.Bool, title: @escaping (Data.Element) -> Swift.String, subtitle: @escaping (Data.Element) -> Swift.String = { _ in "" }, style: PetaKitUIX.WatchMusicPlayerStyle = .init(), isFavorite: @escaping (Data.Element) -> Swift.Bool = { _ in false }, onToggleFavorite: ((Data.Element) -> Swift.Void)? = nil, onOutput: (() -> Swift.Void)? = nil, onMore: ((Data.Element) -> Swift.Void)? = nil, onTogglePlayback: @escaping () -> Swift.Void, @SwiftUICore.ViewBuilder artwork: @escaping (Data.Element) -> Artwork)
+  #endif
+}
+public struct PetaMarqueeOptions : Swift.Hashable {
+  public var manualScrolling: Swift.Bool
+  public var automaticScrolling: Swift.Bool
+  public var speed: CoreFoundation.CGFloat
+  public var startDelay: Foundation.TimeInterval
+  public var endPause: Foundation.TimeInterval
+  public var resumeDelay: Foundation.TimeInterval
+  public var leadingFade: CoreFoundation.CGFloat
+  public var trailingFade: CoreFoundation.CGFloat
+  public init(manualScrolling: Swift.Bool = true, automaticScrolling: Swift.Bool = false, speed: CoreFoundation.CGFloat = 30, startDelay: Foundation.TimeInterval = 1, endPause: Foundation.TimeInterval = 0.8, resumeDelay: Foundation.TimeInterval = 1.5, leadingFade: CoreFoundation.CGFloat = 16, trailingFade: CoreFoundation.CGFloat = 16)
+  public static func == (a: PetaKitUIX.PetaMarqueeOptions, b: PetaKitUIX.PetaMarqueeOptions) -> Swift.Bool
+  public func hash(into hasher: inout Swift.Hasher)
+  public var hashValue: Swift.Int {
+    get
+  }
+}
+extension SwiftUICore.View {
+  @_Concurrency.MainActor @preconcurrency public func petaMarqueeFade(leading: CoreFoundation.CGFloat = 16, trailing: CoreFoundation.CGFloat = 16, hiddenLeading: Swift.Bool = true, hiddenTrailing: Swift.Bool = true) -> some SwiftUICore.View
+  
+}
+@_Concurrency.MainActor @preconcurrency public struct PetaMarquee<Content> : SwiftUICore.View where Content : SwiftUICore.View {
+  @_Concurrency.MainActor @preconcurrency public init(options: PetaKitUIX.PetaMarqueeOptions = .init(), @SwiftUICore.ViewBuilder content: () -> Content)
+  @_Concurrency.MainActor @preconcurrency public var body: some SwiftUICore.View {
+    get
+  }
+  public typealias Body = @_opaqueReturnTypeOf("$s10PetaKitUIX0A7MarqueeV4bodyQrvp", 0) __<Content>
+}
+@_Concurrency.MainActor @preconcurrency public struct PetaMarqueeText : SwiftUICore.View {
+  #if compiler(>=5.3) && $NonescapableTypes
+  @_Concurrency.MainActor @preconcurrency public init(_ text: Swift.String, font: SwiftUICore.Font? = nil, options: PetaKitUIX.PetaMarqueeOptions = .init())
+  #endif
+  @_Concurrency.MainActor @preconcurrency public var body: some SwiftUICore.View {
+    get
+  }
+  public typealias Body = @_opaqueReturnTypeOf("$s10PetaKitUIX0A11MarqueeTextV4bodyQrvp", 0) __
+}
+
+
+
+
+public struct SwipeCoverflowStyle {
+  public var itemSize: CoreFoundation.CGFloat?
+  public var itemPadding: CoreFoundation.CGFloat
+  public var cornerRadius: CoreFoundation.CGFloat
+  public var shadowColor: SwiftUICore.Color
+  public var shadowRadius: CoreFoundation.CGFloat
+  public var rotationDivisor: CoreFoundation.CGFloat
+  public var rotationBiasDivisor: CoreFoundation.CGFloat
+  public init()
+}
+@_Concurrency.MainActor @preconcurrency public struct SwipeCoverflow<Data, ID, Cover, Footer> : SwiftUICore.View where Data : Swift.RandomAccessCollection, ID : Swift.Hashable, Cover : SwiftUICore.View, Footer : SwiftUICore.View {
+  #if compiler(>=5.3) && $NonescapableTypes
+  @_Concurrency.MainActor @preconcurrency public init(_ data: Data, id: Swift.KeyPath<Data.Element, ID>, selection: SwiftUICore.Binding<ID?>, style: PetaKitUIX.SwipeCoverflowStyle = .init(), @SwiftUICore.ViewBuilder content: @escaping (Data.Element) -> Cover, @SwiftUICore.ViewBuilder footer: @escaping (@escaping () -> Swift.Void) -> Footer)
+  #endif
+  @_Concurrency.MainActor @preconcurrency public var body: some SwiftUICore.View {
+    get
+  }
+  public typealias Body = @_opaqueReturnTypeOf("$s10PetaKitUIX14SwipeCoverflowV4bodyQrvp", 0) __<Data, ID, Cover, Footer>
+}
+extension PetaKitUIX.SwipeCoverflow where Footer == SwiftUICore.EmptyView {
+  #if compiler(>=5.3) && $NonescapableTypes
+  @_Concurrency.MainActor @preconcurrency public init(_ data: Data, id: Swift.KeyPath<Data.Element, ID>, selection: SwiftUICore.Binding<ID?>, style: PetaKitUIX.SwipeCoverflowStyle = .init(), @SwiftUICore.ViewBuilder content: @escaping (Data.Element) -> Cover)
+  #endif
+}
+extension PetaKitUIX.SwipeCoverflow where ID == Data.Element.ID, Data.Element : Swift.Identifiable {
+  #if compiler(>=5.3) && $NonescapableTypes
+  @_Concurrency.MainActor @preconcurrency public init(_ data: Data, selection: SwiftUICore.Binding<ID?>, style: PetaKitUIX.SwipeCoverflowStyle = .init(), @SwiftUICore.ViewBuilder content: @escaping (Data.Element) -> Cover, @SwiftUICore.ViewBuilder footer: @escaping (@escaping () -> Swift.Void) -> Footer)
+  #endif
+}
+extension PetaKitUIX.SwipeCoverflow where ID == Data.Element.ID, Footer == SwiftUICore.EmptyView, Data.Element : Swift.Identifiable {
+  #if compiler(>=5.3) && $NonescapableTypes
+  @_Concurrency.MainActor @preconcurrency public init(_ data: Data, selection: SwiftUICore.Binding<ID?>, style: PetaKitUIX.SwipeCoverflowStyle = .init(), @SwiftUICore.ViewBuilder content: @escaping (Data.Element) -> Cover)
+  #endif
+}
+
+public struct SwipeSheetTracking {
+  public func track<V>(_ view: V) -> some SwiftUICore.View where V : SwiftUICore.View
+  
+}
+extension SwiftUICore.View {
+  @_Concurrency.MainActor @preconcurrency public func swipeSheetTrack(_ tracking: PetaKitUIX.SwipeSheetTracking) -> some SwiftUICore.View
+  
+}
+@_Concurrency.MainActor @preconcurrency public struct SwipeSheet<Content> : SwiftUICore.View where Content : SwiftUICore.View {
+  #if compiler(>=5.3) && $NonescapableTypes
+  @_Concurrency.MainActor @preconcurrency public init(isPresented: SwiftUICore.Binding<Swift.Bool>, dismissDistance: CoreFoundation.CGFloat? = nil, chevronSymbol: Swift.String = "chevron.compact.down", hintText: Swift.String = "Keep pulling down to return", tint: SwiftUICore.Color = .secondary, @SwiftUICore.ViewBuilder content: @escaping (PetaKitUIX.SwipeSheetTracking) -> Content)
+  #endif
+  @_Concurrency.MainActor @preconcurrency public var body: some SwiftUICore.View {
+    get
+  }
+  public typealias Body = @_opaqueReturnTypeOf("$s10PetaKitUIX10SwipeSheetV4bodyQrvp", 0) __<Content>
+}
+@_Concurrency.MainActor @preconcurrency public struct SwipeSheetScrollContainer : SwiftUICore.ViewModifier {
+  @_Concurrency.MainActor @preconcurrency public init(tracking: PetaKitUIX.SwipeSheetTracking)
+  @_Concurrency.MainActor @preconcurrency public func body(content: PetaKitUIX.SwipeSheetScrollContainer.Content) -> some SwiftUICore.View
+  
+  public typealias Body = @_opaqueReturnTypeOf("$s10PetaKitUIX25SwipeSheetScrollContainerV4body7contentQr7SwiftUI21_ViewModifier_ContentVyACG_tF", 0) __
+}
+extension SwiftUICore.View {
+  @_Concurrency.MainActor @preconcurrency public func swipeSheetScrollContainer(tracking: PetaKitUIX.SwipeSheetTracking) -> some SwiftUICore.View
+  
+  #if compiler(>=5.3) && $NonescapableTypes
+  @_Concurrency.MainActor @preconcurrency public func swipeSheet<SheetContent>(isPresented: SwiftUICore.Binding<Swift.Bool>, dismissDistance: CoreFoundation.CGFloat? = nil, chevronSymbol: Swift.String = "chevron.compact.down", hintText: Swift.String = "Keep pulling down to return", tint: SwiftUICore.Color = .secondary, @SwiftUICore.ViewBuilder content: @escaping (PetaKitUIX.SwipeSheetTracking) -> SheetContent) -> some SwiftUICore.View where SheetContent : SwiftUICore.View
+  
+  #endif
+}
+@_Concurrency.MainActor @preconcurrency public struct SymbolTileLabelStyle : SwiftUI.LabelStyle {
+  @_Concurrency.MainActor @preconcurrency public var tint: SwiftUICore.Color
+  @_Concurrency.MainActor @preconcurrency public var tileSize: CoreFoundation.CGFloat
+  @_Concurrency.MainActor @preconcurrency public var cornerRadius: CoreFoundation.CGFloat
+  @_Concurrency.MainActor @preconcurrency public var spacing: CoreFoundation.CGFloat
+  @_Concurrency.MainActor @preconcurrency public var backgroundOpacity: Swift.Double
+  @_Concurrency.MainActor @preconcurrency public init(tint: SwiftUICore.Color = .accentColor, tileSize: CoreFoundation.CGFloat = 28, cornerRadius: CoreFoundation.CGFloat = 6, spacing: CoreFoundation.CGFloat = 8, backgroundOpacity: Swift.Double = 0.15)
+  @_Concurrency.MainActor @preconcurrency public func makeBody(configuration: PetaKitUIX.SymbolTileLabelStyle.Configuration) -> some SwiftUICore.View
+  
+  public typealias Body = @_opaqueReturnTypeOf("$s10PetaKitUIX20SymbolTileLabelStyleV8makeBody13configurationQr7SwiftUI0fG13ConfigurationV_tF", 0) __
+}
+@_Concurrency.MainActor @preconcurrency public struct ToastAlertView : SwiftUICore.View {
+  @_Concurrency.MainActor @preconcurrency public var symbol: Swift.String
+  @_Concurrency.MainActor @preconcurrency public var bgColor: SwiftUICore.Color
+  @_Concurrency.MainActor @preconcurrency public let message: Swift.String
+  @_Concurrency.MainActor @preconcurrency public var isAnimating: Swift.Bool
+  @_Concurrency.MainActor @preconcurrency public init(symbol: Swift.String, bgColor: SwiftUICore.Color, message: Swift.String, isAnimating: Swift.Bool)
+  @_Concurrency.MainActor @preconcurrency public var body: some SwiftUICore.View {
+    get
+  }
+  public typealias Body = @_opaqueReturnTypeOf("$s10PetaKitUIX14ToastAlertViewV4bodyQrvp", 0) __
+}
+
+public enum VerticalMorphPosition : Swift.Equatable {
+  case page
+  case toolbar
+  public static func == (a: PetaKitUIX.VerticalMorphPosition, b: PetaKitUIX.VerticalMorphPosition) -> Swift.Bool
+  public func hash(into hasher: inout Swift.Hasher)
+  public var hashValue: Swift.Int {
+    get
+  }
+}
+extension SwiftUICore.View {
+  @_Concurrency.MainActor @preconcurrency public func verticalMorph<ID, Selection>(id: ID, namespace: SwiftUICore.Namespace.ID, selection: Selection, page: Selection, position: PetaKitUIX.VerticalMorphPosition) -> some SwiftUICore.View where ID : Swift.Hashable, Selection : Swift.Hashable
+  
+}
+extension SwiftUICore.View {
+  @_Concurrency.MainActor @preconcurrency public func naviLink<Destination>(to destination: Destination) -> some SwiftUICore.View where Destination : SwiftUICore.View
+  
+  @_Concurrency.MainActor @preconcurrency public func beButton(_ toDo: @escaping () -> ()) -> some SwiftUICore.View
+  
+  #if compiler(>=5.3) && $NonescapableTypes
+  @_Concurrency.MainActor @preconcurrency public func beButton(role: SwiftUI.ButtonRole?, _ action: @escaping () -> Swift.Void) -> SwiftUI.Button<Self>
+  #endif
+  @_Concurrency.MainActor @preconcurrency public func pointList() -> some SwiftUICore.View
+  
+  @_Concurrency.MainActor @preconcurrency public func cleanListRow() -> some SwiftUICore.View
+  
+}
+@_Concurrency.MainActor @preconcurrency public struct CollapsibleSection<Content, FootContent> : SwiftUICore.View where Content : SwiftUICore.View, FootContent : SwiftUICore.View {
+  @_Concurrency.MainActor @preconcurrency public let title: Swift.String
+  @_Concurrency.MainActor @preconcurrency public let content: Content
+  @_Concurrency.MainActor @preconcurrency public let footContent: FootContent
+  @_Concurrency.MainActor @preconcurrency public init(title: Swift.String, @SwiftUICore.ViewBuilder content: () -> Content, @SwiftUICore.ViewBuilder footContent: () -> FootContent)
+  @_Concurrency.MainActor @preconcurrency public var body: some SwiftUICore.View {
+    get
+  }
+  public typealias Body = @_opaqueReturnTypeOf("$s10PetaKitUIX18CollapsibleSectionV4bodyQrvp", 0) __<Content, FootContent>
+}
+extension SwiftUICore.Color {
+  public init(hex: Swift.String)
+}
+@_Concurrency.MainActor @preconcurrency public struct ForEachWithIndex<Data, ID, Content> : SwiftUICore.View, SwiftUICore.DynamicViewContent where Data : Swift.RandomAccessCollection, ID : Swift.Hashable, Content : SwiftUICore.View {
+  @_Concurrency.MainActor @preconcurrency public var data: Data
+  @_Concurrency.MainActor @preconcurrency public var content: (_ index: Data.Index, _ element: Data.Element) -> Content
+  @_Concurrency.MainActor @preconcurrency public init(_ data: Data, id: Swift.KeyPath<Data.Element, ID>, content: @escaping (_ index: Data.Index, _ element: Data.Element) -> Content)
+  @_Concurrency.MainActor @preconcurrency public init(_ data: Data, indexID: Swift.KeyPath<Data.Index, ID>, @SwiftUICore.ViewBuilder content: @escaping (Data.Index, Data.Element) -> Content)
+  @_Concurrency.MainActor @preconcurrency public var body: some SwiftUICore.View {
+    get
+  }
+  public typealias Body = @_opaqueReturnTypeOf("$s10PetaKitUIX16ForEachWithIndexV4bodyQrvp", 0) __<Data, ID, Content>
+}
+extension PetaKitUIX.ForEachWithIndex where ID == Data.Element.ID, Data.Element : Swift.Identifiable {
+  @_Concurrency.MainActor @preconcurrency public init(_ data: Data, @SwiftUICore.ViewBuilder content: @escaping (_ index: Data.Index, _ element: Data.Element) -> Content)
+}
+
+extension PetaKitUIX.CalendarDateRail : Swift.Sendable {}
+extension PetaKitUIX.CalendarDayTimeline : Swift.Sendable {}
+extension PetaKitUIX.CrownDatePicker : Swift.Sendable {}
+extension PetaKitUIX.AdaptiveForegroundColorModifier : Swift.Sendable {}
+extension PetaKitUIX.mystyle : Swift.Equatable {}
+extension PetaKitUIX.mystyle : Swift.Hashable {}
+extension PetaKitUIX.ConfettiType.Shape : Swift.Equatable {}
+extension PetaKitUIX.ConfettiType.Shape : Swift.Hashable {}
+extension PetaKitUIX.ConfettiView : Swift.Sendable {}
+extension PetaKitUIX.ConfettiContainer : Swift.Sendable {}
+extension PetaKitUIX.ConfettiFrame : Swift.Sendable {}
+extension PetaKitUIX.ConfettiItem : Swift.Sendable {}
+extension PetaKitUIX.CelebrationConfettiButtonStyle : Swift.Sendable {}
+extension PetaKitUIX.LoadingProgressView_Seal : Swift.Sendable {}
+extension PetaKitUIX.MusicLyrics : Swift.Sendable {}
+extension PetaKitUIX.MusicPlaybackControls : Swift.Sendable {}
+extension PetaKitUIX.MusicQueueScope : Swift.Equatable {}
+extension PetaKitUIX.MusicQueueScope : Swift.Hashable {}
+extension PetaKitUIX.MusicQueue : Swift.Sendable {}
+extension PetaKitUIX.MusicQueueRow : Swift.Sendable {}
+extension PetaKitUIX.WatchMusicPlayer : Swift.Sendable {}
+extension PetaKitUIX.PetaMarquee : Swift.Sendable {}
+extension PetaKitUIX.PetaMarqueeText : Swift.Sendable {}
+extension PetaKitUIX.SwipeCoverflow : Swift.Sendable {}
+extension PetaKitUIX.SwipeSheet : Swift.Sendable {}
+extension PetaKitUIX.SwipeSheetScrollContainer : Swift.Sendable {}
+extension PetaKitUIX.SymbolTileLabelStyle : Swift.Sendable {}
+extension PetaKitUIX.ToastAlertView : Swift.Sendable {}
+extension PetaKitUIX.VerticalMorphPosition : Swift.Hashable {}
+extension PetaKitUIX.CollapsibleSection : Swift.Sendable {}
+extension PetaKitUIX.ForEachWithIndex : Swift.Sendable {}

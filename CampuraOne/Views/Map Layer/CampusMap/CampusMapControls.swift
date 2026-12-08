@@ -145,7 +145,7 @@ struct CampusMapStatusRow: View {
         .padding(.horizontal, 2)
         .frame(maxWidth: .infinity, alignment: .leading)
         .alert("校园地图", isPresented: $showsStatusDetails) {
-            Button("知道了", role: .cancel) {}
+            Text("知道了").beButton(role: .cancel) {}
         } message: { Text(statusMessage ?? "地图信息已更新。") }
     }
 

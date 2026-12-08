@@ -29,8 +29,8 @@ private actor WatchFixtureServer {
             loginCount += 1
             let number = loginCount
             precondition(request.method == .post)
-            precondition(request.parameters["userName"] == WatchAccount.userName)
-            precondition(request.parameters["password"] == WatchAccount.password)
+            precondition(request.parameters["userName"] == WatchAccountFixture.userName)
+            precondition(request.parameters["password"] == WatchAccountFixture.password)
             try await Task.sleep(for: .milliseconds(20))
             if behavior == .badPassword { return try reply(401, NSNull()) }
             return try reply(200, ["token": "header.token\(number).signature", "user": ["userID": 9, "studentID": 17]])
@@ -52,6 +52,16 @@ private actor WatchFixtureServer {
     }
 }
 
+private enum WatchAccountFixture {
+    static let apiBaseURL = "https://school.example.edu"
+    static let userName = "school-student"
+    static let password = "school-password"
+
+    static var configuration: WatchConfiguration {
+        WatchConfiguration(apiBaseURL: apiBaseURL, userName: userName, password: password)
+    }
+}
+
 @main struct WatchCalendarChecks {
     @MainActor static func main() async throws {
         var calendar = Calendar(identifier: .gregorian)
@@ -60,7 +70,10 @@ private actor WatchFixtureServer {
             calendar.date(from: DateComponents(year: year, month: month, day: day))!
         }
         let scope = WatchStudentScope(studentID: 17, schoolID: 3, compoundID: 4, departmentID: 5, classID: 6)
-        let document = WatchCalendarDocument(account: WatchAccount.userName, userID: 9, scope: scope, kind: .courses, content: courseICS, fetchedAt: Date())
+        let document = WatchCalendarDocument(
+            apiBaseURL: WatchAccountFixture.apiBaseURL, account: WatchAccountFixture.userName,
+            userID: 9, scope: scope, kind: .courses, content: courseICS, fetchedAt: Date()
+        )
         let entries = WatchCalendarData.parse(document)
         let displayEntry = WatchCalendarEntry(course: ICSEventItem(id: "display", title: "【演示】程序设计", startDate: day(2026, 10, 28), endDate: day(2026, 10, 28).addingTimeInterval(3600), location: nil, detail: "[Demo]备注"))!
         precondition(displayEntry.title == "程序设计" && displayEntry.notes == "备注")
@@ -103,7 +116,7 @@ private actor WatchFixtureServer {
         for behavior in [WatchFixtureServer.Behavior.success, .expired] {
             print("Checking authentication scenario: \(behavior)")
             let server = WatchFixtureServer(behavior)
-            let api = WatchAPI(transport: { try await server.respond($0) })
+            let api = WatchAPI(configuration: WatchAccountFixture.configuration, transport: { try await server.respond($0) })
             async let courses = api.fetch(.courses)
             async let school = api.fetch(.school)
             let documents = try await [courses, school]
@@ -114,7 +127,7 @@ private actor WatchFixtureServer {
         for behavior in [WatchFixtureServer.Behavior.alwaysUnauthorized, .badPassword, .unavailable, .invalidCalendar] {
             print("Checking authentication scenario: \(behavior)")
             let server = WatchFixtureServer(behavior)
-            let api = WatchAPI(transport: { try await server.respond($0) })
+            let api = WatchAPI(configuration: WatchAccountFixture.configuration, transport: { try await server.respond($0) })
             do { _ = try await api.fetch(.courses); preconditionFailure("Bad responses must not become empty calendars") }
             catch { }
             let count = await server.loginCount
@@ -124,7 +137,7 @@ private actor WatchFixtureServer {
         // another calendar has already invalidated it and begun renewing.
         for _ in 0..<30 {
             let server = WatchFixtureServer(.expired)
-            let api = WatchAPI(transport: { try await server.respond($0) })
+            let api = WatchAPI(configuration: WatchAccountFixture.configuration, transport: { try await server.respond($0) })
             async let first = api.fetch(.courses)
             async let second = api.fetch(.school)
             _ = try await (first, second)
@@ -134,19 +147,32 @@ private actor WatchFixtureServer {
 
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
-        let cache = WatchDocumentCache(directory: directory)
+        let cache = WatchDocumentCache(configuration: WatchAccountFixture.configuration, directory: directory)
         try await cache.save(document)
         let saved = await cache.load(.courses)
         precondition(saved?.content == courseICS && saved?.scope == scope)
         let missing = await cache.load(.school)
         precondition(missing == nil)
-        let invalid = WatchCalendarDocument(account: "another-account", userID: 2, scope: scope, kind: .courses, content: courseICS, fetchedAt: Date())
+        let invalid = WatchCalendarDocument(
+            apiBaseURL: WatchAccountFixture.apiBaseURL, account: "another-account",
+            userID: 2, scope: scope, kind: .courses, content: courseICS, fetchedAt: Date()
+        )
         try await cache.save(invalid)
         let rejected = await cache.load(.courses)
         precondition(rejected == nil, "A cache cannot cross accounts")
+        let foreignOrigin = WatchCalendarDocument(
+            apiBaseURL: "https://other-school.example.edu", account: WatchAccountFixture.userName,
+            userID: 9, scope: scope, kind: .courses, content: courseICS, fetchedAt: Date()
+        )
+        try await cache.save(foreignOrigin)
+        let rejectedOrigin = await cache.load(.courses)
+        precondition(rejectedOrigin == nil, "A cache cannot cross school servers")
         try await cache.save(document)
         let failing = WatchFixtureServer(.unavailable)
-        let store = WatchScheduleStore(api: WatchAPI(transport: { try await failing.respond($0) }), cache: cache)
+        let store = WatchScheduleStore(
+            api: WatchAPI(configuration: WatchAccountFixture.configuration, transport: { try await failing.respond($0) }),
+            cache: cache
+        )
         await store.start()
         precondition(store.courses.items.count == 1 && store.courses.errorMessage != nil)
         precondition(store.updatedAt[.courses] != nil && !store.courses.isLoading)

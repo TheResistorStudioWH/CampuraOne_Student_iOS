@@ -14,7 +14,7 @@ final class WatchScheduleStore: ObservableObject {
     lazy var courses = makeList(.courses)
     lazy var school = makeList(.school)
 
-    init(api: WatchAPI, cache: WatchDocumentCache = WatchDocumentCache()) {
+    init(api: WatchAPI, cache: WatchDocumentCache) {
         self.api = api
         self.cache = cache
         for list in [courses, school] {

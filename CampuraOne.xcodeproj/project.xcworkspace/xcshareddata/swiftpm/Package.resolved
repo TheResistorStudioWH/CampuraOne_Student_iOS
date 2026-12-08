@@ -1,5 +1,5 @@
 {
-  "originHash" : "2f0d6e3431226c0c3f7b0fca413018fe962e117bb02d6b914cbd76886870ed85",
+  "originHash" : "4c8738a8ba7bb0b6f5c784f87fe42ccd9162030f18b4f33206d3fcf7653cdf3f",
   "pins" : [
     {
       "identity" : "alamofire",
@@ -33,8 +33,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/devicekit/DeviceKit.git",
       "state" : {
-        "revision" : "19528aa07e1426626ea9fb2c4a161edf43c4f9e8",
-        "version" : "5.9.0"
+        "revision" : "19528aa07e1426626ea9fb2c4a161edf43c4f9e8"
       }
     },
     {
@@ -53,24 +52,6 @@
       "state" : {
         "revision" : "2282f6aea2d7c701687caac627547b01b3be1309",
         "version" : "0.1.1"
-      }
-    },
-    {
-      "identity" : "petakituix",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/PetaHertZ-Studio/PetaKitUIX.git",
-      "state" : {
-        "branch" : "main",
-        "revision" : "0ec57a73b21eb617c261a39518c7a218fe1e6184"
-      }
-    },
-    {
-      "identity" : "petatoolkit",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/PetaHertZ-Studio/PetaToolKit.git",
-      "state" : {
-        "branch" : "main",
-        "revision" : "ee0d854289cdb5bd5d74528bfbd29e49d8aac0f6"
       }
     },
     {

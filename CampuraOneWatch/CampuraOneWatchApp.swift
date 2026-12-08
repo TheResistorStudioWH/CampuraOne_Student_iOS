@@ -2,17 +2,65 @@ import SwiftUI
 
 @main
 struct CampuraOneWatchApp: App {
-    @StateObject private var store = WatchScheduleStore(api: WatchAPI(transport: WatchAlamofireTransport.send))
     @Environment(\.scenePhase) private var scenePhase
+    private let configurationResult: Result<WatchConfiguration, Error>
+
+    init() {
+        configurationResult = Result { try WatchConfiguration.from() }
+    }
 
     var body: some Scene {
         WindowGroup {
-            WatchRootView()
-                .environmentObject(store)
-                .task { await store.start() }
-                .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { Task { await store.refreshIfNeeded() } }
-                }
+            switch configurationResult {
+            case .success(let configuration):
+                WatchConfiguredRoot(configuration: configuration)
+            case .failure(let error):
+                WatchConfigurationErrorView(message: error.localizedDescription)
+            }
+        }
+    }
+}
+
+private struct WatchConfiguredRoot: View {
+    @Environment(\.scenePhase) private var scenePhase
+    @StateObject private var store: WatchScheduleStore
+
+    init(configuration: WatchConfiguration) {
+        let api = WatchAPI(configuration: configuration) { request in
+            try await WatchAlamofireTransport.send(request, allowing: configuration.apiBaseURL)
+        }
+        _store = StateObject(wrappedValue: WatchScheduleStore(
+            api: api,
+            cache: WatchDocumentCache(configuration: configuration)
+        ))
+    }
+
+    var body: some View {
+        WatchRootView()
+            .environmentObject(store)
+            .task { await store.start() }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { Task { await store.refreshIfNeeded() } }
+            }
+    }
+}
+
+private struct WatchConfigurationErrorView: View {
+    let message: String
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 12) {
+                Image(systemName: "server.rack")
+                    .font(.largeTitle)
+                Text("学校服务器尚未配置")
+                    .font(.headline)
+                Text(message)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            .padding()
         }
     }
 }

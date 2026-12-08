@@ -28,7 +28,10 @@ import Foundation
         let event = WatchedPromotion(id: 9, title: "活动", merchantName: "商家", startsAt: now.addingTimeInterval(1800), endsAt: now.addingTimeInterval(3600), followedAt: now)
         let repo = MemoryRepository()
         var removed: [(PriceWatchScope, Int)] = [], opened: [Int] = []
-        let store = PriceWatchStore(repository: repo, promotionRemoved: { removed.append(($0, $1)) }, openPromotion: { opened.append($0) })
+        let schoolOrigin = "https://school.example.edu"
+        let otherOrigin = "https://other-school.example.edu"
+        let store = PriceWatchStore(repository: repo, apiBaseURL: schoolOrigin,
+                                    promotionRemoved: { removed.append(($0, $1)) }, openPromotion: { opened.append($0) })
         store.bind(userID: 1, studentID: 11)
         let ticket = store.identity
         check(!store.canEdit, "School must be resolved before follow changes")
@@ -37,7 +40,7 @@ import Foundation
         store.toggleProduct(product); store.togglePromotion(event)
         check(store.snapshot.products == [product] && store.snapshot.promotions == [event], "Follows persist actual supplied snapshots")
         check(store.snapshot.notices.isEmpty, "Following creates no fake price or promotion notices")
-        let restarted = PriceWatchStore(repository: repo)
+        let restarted = PriceWatchStore(repository: repo, apiBaseURL: schoolOrigin)
         restarted.bind(userID: 1, studentID: 11)
         restarted.resolveSchool(1, studentID: 11, for: restarted.identity)
         check(restarted.snapshot.products.first?.priceAtFollow == Decimal(string: "12.30"), "Follow baseline survives restart without float conversion")
@@ -46,7 +49,7 @@ import Foundation
         store.removePromotion(9)
         check(removed.isEmpty && store.snapshot.promotions.count == 1, "Failed unfollow does not end countdown")
         repo.failSave = false; store.removePromotion(9)
-        check(removed.count == 1 && removed.first?.0 == PriceWatchScope(userID: 1, schoolID: 1), "Successful removal ends only matching scope activity")
+        check(removed.count == 1 && removed.first?.0 == PriceWatchScope(apiBaseURL: schoolOrigin, userID: 1, schoolID: 1), "Successful removal ends only matching scope activity")
         store.bind(userID: nil, studentID: nil)
         check(store.snapshot == .init() && !store.canEdit, "Sign-out clears memory")
         store.bind(userID: 2, studentID: 22)
@@ -70,13 +73,18 @@ import Foundation
         store.resolveSchool(1, studentID: 33, for: store.identity)
         check(store.canEdit && store.errorMessage == nil, "Existing profile refresh can recover a failed local read")
         store.bind(userID: nil, studentID: nil)
-        store.handlePromotionURL(URL(string: "campuraone://promotion/9?scope=u1-s1")!, expectedScheme: "campuraone")
+        let matchingScope = PriceWatchScope(apiBaseURL: schoolOrigin, userID: 1, schoolID: 1).storageKey
+        let otherUserScope = PriceWatchScope(apiBaseURL: schoolOrigin, userID: 2, schoolID: 1).storageKey
+        let otherOriginScope = PriceWatchScope(apiBaseURL: otherOrigin, userID: 1, schoolID: 1).storageKey
+        store.handlePromotionURL(URL(string: "campuraone://promotion/9?scope=\(matchingScope)")!, expectedScheme: "campuraone")
         check(opened.isEmpty, "Deep link waits for signed-in school scope")
         store.bind(userID: 1, studentID: 11); store.resolveSchool(1, studentID: 11, for: store.identity)
         check(opened == [9], "Pending link opens only after matching scope resolves")
-        store.handlePromotionURL(URL(string: "campuraone://promotion/9?scope=u2-s1")!, expectedScheme: "campuraone")
+        store.handlePromotionURL(URL(string: "campuraone://promotion/9?scope=\(otherUserScope)")!, expectedScheme: "campuraone")
         check(opened == [9], "Cross-account activity link cannot open under current user")
-        store.handlePromotionURL(URL(string: "campuraone-demo://promotion/9?scope=u1-s1")!, expectedScheme: "campuraone")
+        store.handlePromotionURL(URL(string: "campuraone://promotion/9?scope=\(otherOriginScope)")!, expectedScheme: "campuraone")
+        check(opened == [9], "Cross-server activity link cannot open under current origin")
+        store.handlePromotionURL(URL(string: "campuraone-demo://promotion/9?scope=\(matchingScope)")!, expectedScheme: "campuraone")
         check(opened == [9], "Demo links are not handled by production scheme")
         func eligible(_ delta: Double, end: Double? = nil, enabled: Bool = true) -> PromotionCountdownEligibility {
             .evaluate(startsAt: now.addingTimeInterval(delta), endsAt: end.map { now.addingTimeInterval($0) }, now: now, enabled: enabled)
@@ -88,7 +96,8 @@ import Foundation
         check(eligible(-60, end: -1) == .ended, "Finished event is explicit")
         check(eligible(1800, enabled: false) == .disabled, "System authorization prevents start")
         var revisedStops = 0
-        let revisedStore = PriceWatchStore(repository: MemoryRepository(), promotionRemoved: { _, _ in revisedStops += 1 })
+        let revisedStore = PriceWatchStore(repository: MemoryRepository(), apiBaseURL: schoolOrigin,
+                                           promotionRemoved: { _, _ in revisedStops += 1 })
         revisedStore.bind(userID: 1, studentID: 11)
         revisedStore.resolveSchool(1, studentID: 11, for: revisedStore.identity)
         revisedStore.togglePromotion(event)
@@ -103,12 +112,18 @@ import Foundation
         let suite = "campura.pricewatch.checks.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
-        let disk = LocalPriceWatchRepository(defaults: defaults), scope = PriceWatchScope(userID: 1, schoolID: 1)
+        let disk = LocalPriceWatchRepository(defaults: defaults), scope = PriceWatchScope(apiBaseURL: schoolOrigin, userID: 1, schoolID: 1)
         try disk.save(.init(products: [product], promotions: [event]), scope: scope)
         let saved = try disk.load(scope: scope)
-        let other = try disk.load(scope: .init(userID: 2, schoolID: 1))
+        let other = try disk.load(scope: .init(apiBaseURL: schoolOrigin, userID: 2, schoolID: 1))
+        let otherServer = try disk.load(scope: .init(apiBaseURL: otherOrigin, userID: 1, schoolID: 1))
         check(saved.products == [product], "Local repository roundtrips Codable Decimal snapshots")
         check(other.products.isEmpty, "Disk keys are account scoped")
+        check(otherServer.products.isEmpty, "Disk keys are school-server scoped")
+        let foreignStore = PriceWatchStore(repository: repo, apiBaseURL: otherOrigin)
+        foreignStore.bind(userID: 1, studentID: 11)
+        foreignStore.resolveSchool(1, studentID: 11, for: foreignStore.identity)
+        check(foreignStore.snapshot.products.isEmpty, "Same IDs on another school server cannot read follows")
         print("Price watch checks passed: \(count)")
     }
 }

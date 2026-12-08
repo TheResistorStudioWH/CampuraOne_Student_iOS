@@ -15,11 +15,11 @@ import SwiftData
 
 struct ICSSchoolCalendar: View {
     @StateObject private var viewModel = LoadableListViewModel<RemoteSchoolCalendarEvent>(loader: {
-        try await RemoteSchoolCalendarService.shared.fetchSchoolCalendar(schoolID: 1)
+        try await RemoteSchoolCalendarService.shared.fetchSchoolCalendar()
     })
     
     @StateObject private var schoolNameViewModel = LoadableListViewModel<String>(loader: {
-        try await RemoteSchoolCalendarService.shared.fetchSchoolName(schoolID: 1)
+        try await RemoteSchoolCalendarService.shared.fetchSchoolName()
     })
     
     private let calendar = Calendar.current
@@ -187,7 +187,7 @@ struct ICSSchoolCalendarMini: View {
     var onOpen: () -> Void = {}
 
     @StateObject private var viewModel = LoadableListViewModel<RemoteSchoolCalendarEvent>(loader: {
-        try await RemoteSchoolCalendarService.shared.fetchSchoolCalendar(schoolID: 1)
+        try await RemoteSchoolCalendarService.shared.fetchSchoolCalendar()
     })
 
     @State private var selectedDate: Date = Calendar.current.startOfDay(for: Date())
@@ -467,147 +467,29 @@ private struct FullCalendarEventRow: View {
     }
 }
 
-private struct RemoteSchoolCalendarDocument: Decodable {
-    let schoolID: Int
-    let content: String
-    let updatedAt: Date?
-    
-    enum CodingKeys: String, CodingKey {
-        case schoolID
-        case content
-        case updatedAt
-    }
-    
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        schoolID = try container.decodeFlexibleIntIfPresent(forKey: .schoolID) ?? 0
-        content = try container.decodeIfPresent(String.self, forKey: .content) ?? ""
-        updatedAt = try container.decodeFlexibleDateIfPresent(forKey: .updatedAt)
-    }
-}
-
 private final class RemoteSchoolCalendarService {
     static let shared = RemoteSchoolCalendarService()
     
     private init() {}
     
-    func fetchSchoolName(schoolID: Int) async throws -> [String] {
+    /// The authenticated profile supplies the instance school. No hard-coded ID
+    /// may select another school on a self-hosted deployment.
+    func fetchSchoolName() async throws -> [String] {
+        let schoolID = try await RemoteDataService.shared.fetchMyStudentProfile().schoolID
         let school = try await RemoteDataService.shared.fetchSchool(schoolID: schoolID)
         return [school.schoolName]
     }
     
-    func fetchSchoolCalendar(schoolID: Int) async throws -> [RemoteSchoolCalendarEvent] {
-        #if DEBUG
-        if PreviewAPI.isEnabled {
-            return SchoolCalendarICSParser.parse(PreviewAPI.calendarICS)
-        }
-        #endif
-        var components = URLComponents(string: APIConfig.api_download(APIConfig.DLPath.schoolCalendar))
-        components?.queryItems = [
-            URLQueryItem(name: "schoolID", value: "\(schoolID)")
-        ]
-        
-        guard let url = components?.url else {
-            throw URLError(.badURL)
-        }
-        
-        let (data, response) = try await URLSession.shared.data(from: url)
-        
-        guard let httpResponse = response as? HTTPURLResponse,
-              (200..<300).contains(httpResponse.statusCode) else {
-            throw URLError(.badServerResponse)
-        }
-        
-        let decoder = JSONDecoder()
-        let apiResponse = try decoder.decode(RemoteSchoolCalendarAPIResponse<RemoteSchoolCalendarDocument>.self, from: data)
-        
-        guard apiResponse.code == 200 else {
-            throw NSError(
-                domain: "RemoteSchoolCalendarService",
-                code: apiResponse.code,
-                userInfo: [NSLocalizedDescriptionKey: apiResponse.message]
-            )
-        }
-        
-        guard let document = apiResponse.data else {
-            return []
-        }
-        
-        return SchoolCalendarICSParser.parse(document.content)
+    func fetchSchoolCalendar() async throws -> [RemoteSchoolCalendarEvent] {
+        let student = try await RemoteDataService.shared.fetchMyStudentProfile()
+        let content = try await RemoteDataService.shared.fetchSchoolCalendarICS(schoolID: student.schoolID)
+        return SchoolCalendarICSParser.parse(content)
     }
-}
-
-private struct RemoteSchoolCalendarAPIResponse<T: Decodable>: Decodable {
-    let code: Int
-    let message: String
-    let data: T?
 }
 
 private extension Calendar {
     func startOfMonth(for date: Date) -> Date {
         let components = dateComponents([.year, .month], from: date)
         return self.date(from: components) ?? startOfDay(for: date)
-    }
-}
-
-private extension KeyedDecodingContainer {
-    func decodeFlexibleIntIfPresent(forKey key: Key) throws -> Int? {
-        if let intValue = try decodeIfPresent(Int.self, forKey: key) {
-            return intValue
-        }
-        
-        if let stringValue = try decodeIfPresent(String.self, forKey: key) {
-            return Int(stringValue)
-        }
-        
-        return nil
-    }
-    
-    func decodeFlexibleDateIfPresent(forKey key: Key) throws -> Date? {
-        if let timestamp = try? decodeIfPresent(Double.self, forKey: key) {
-            return Date(timeIntervalSince1970: timestamp)
-        }
-
-        if let timestamp = try? decodeIfPresent(Int.self, forKey: key) {
-            return Date(timeIntervalSince1970: TimeInterval(timestamp))
-        }
-        
-        guard let string = try? decodeIfPresent(String.self, forKey: key),
-              !string.isEmpty else {
-            return nil
-        }
-        
-        let isoFormatter = ISO8601DateFormatter()
-        isoFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = isoFormatter.date(from: string) {
-            return date
-        }
-        
-        isoFormatter.formatOptions = [.withInternetDateTime]
-        if let date = isoFormatter.date(from: string) {
-            return date
-        }
-        
-        let formatters = [
-            "yyyy-MM-dd HH:mm:ss",
-            "yyyy-MM-dd'T'HH:mm:ss'Z'",
-            "yyyy-MM-dd",
-            "yyyy/MM/dd HH:mm:ss",
-            "yyyy/MM/dd"
-        ].map { format in
-            let formatter = DateFormatter()
-            formatter.locale = Locale(identifier: "en_US_POSIX")
-            formatter.timeZone = TimeZone(secondsFromGMT: 0)
-            formatter.dateFormat = format
-            return formatter
-        }
-        
-        for formatter in formatters {
-            if let date = formatter.date(from: string) {
-                return date
-            }
-        }
-        
-        return nil
     }
 }

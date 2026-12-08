@@ -17,12 +17,17 @@ struct LocalPriceWatchRepository: PriceWatchRepository {
     func save(_ snapshot: PriceWatchSnapshot, scope: PriceWatchScope) throws {
         defaults.set(try JSONEncoder().encode(snapshot), forKey: key(scope))
     }
-    private func key(_ scope: PriceWatchScope) -> String { "campura.price-watch.v1.\(scope.storageKey)" }
+    private func key(_ scope: PriceWatchScope) -> String { "campura.price-watch.v2.\(scope.storageKey)" }
 }
 
 @MainActor
 final class PriceWatchStore: ObservableObject {
-    struct Identity: Equatable { let userID: Int; let studentID: Int; let generation: UUID }
+    struct Identity: Equatable {
+        let apiBaseURL: String
+        let userID: Int
+        let studentID: Int
+        let generation: UUID
+    }
     @Published private(set) var snapshot = PriceWatchSnapshot()
     @Published private(set) var scope: PriceWatchScope?
     @Published private(set) var errorMessage: String?
@@ -30,29 +35,37 @@ final class PriceWatchStore: ObservableObject {
     private var didLoad = false
     private var pendingLink: (scope: String, saleID: Int)?
     private let repository: any PriceWatchRepository
+    private let apiBaseURL: String
     private let scopeChanged: (PriceWatchScope?) -> Void
     private let promotionRemoved: (PriceWatchScope, Int) -> Void
     private let openPromotion: (Int) -> Void
 
-    init(repository: any PriceWatchRepository, scopeChanged: @escaping (PriceWatchScope?) -> Void = { _ in },
+    init(repository: any PriceWatchRepository, apiBaseURL: String = "",
+         scopeChanged: @escaping (PriceWatchScope?) -> Void = { _ in },
          promotionRemoved: @escaping (PriceWatchScope, Int) -> Void = { _, _ in },
          openPromotion: @escaping (Int) -> Void = { _ in }) {
-        self.repository = repository; self.scopeChanged = scopeChanged
+        self.repository = repository; self.apiBaseURL = apiBaseURL; self.scopeChanged = scopeChanged
         self.promotionRemoved = promotionRemoved; self.openPromotion = openPromotion
     }
 
     var canEdit: Bool { scope != nil && didLoad }
     func bind(userID: Int?, studentID: Int?) {
-        guard identity?.userID != userID || identity?.studentID != studentID else { return }
-        identity = userID.flatMap { user in studentID.map { Identity(userID: user, studentID: $0, generation: UUID()) } }
+        guard identity?.apiBaseURL != apiBaseURL || identity?.userID != userID
+            || identity?.studentID != studentID else { return }
+        identity = userID.flatMap { user in
+            studentID.map {
+                Identity(apiBaseURL: apiBaseURL, userID: user, studentID: $0, generation: UUID())
+            }
+        }
         scope = nil; snapshot = .init(); didLoad = false; errorMessage = nil
         scopeChanged(nil)
     }
 
     /// Called by the existing profile request; never starts another request.
     func resolveSchool(_ schoolID: Int, studentID: Int, for ticket: Identity?) {
-        guard let ticket, ticket == identity, ticket.studentID == studentID, schoolID > 0 else { return }
-        let next = PriceWatchScope(userID: ticket.userID, schoolID: schoolID)
+        guard let ticket, ticket == identity, ticket.studentID == studentID, schoolID > 0,
+              !ticket.apiBaseURL.isEmpty else { return }
+        let next = PriceWatchScope(apiBaseURL: ticket.apiBaseURL, userID: ticket.userID, schoolID: schoolID)
         guard scope != next || !didLoad else { return }
         scope = next; snapshot = .init(); didLoad = false
         do {

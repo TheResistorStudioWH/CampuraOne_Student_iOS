@@ -1,0 +1,22 @@
+{
+  "ABIRoot": {
+    "kind": "Root",
+    "name": "PetaKitWatchUIX",
+    "printedName": "PetaKitWatchUIX",
+    "children": [
+      {
+        "kind": "Import",
+        "name": "PetaKitUIX",
+        "printedName": "PetaKitUIX",
+        "declKind": "Import",
+        "moduleName": "PetaKitWatchUIX",
+        "declAttributes": [
+          "Exported",
+          "RawDocComment"
+        ]
+      }
+    ],
+    "json_format_version": 8
+  },
+  "ConstValues": []
+}
