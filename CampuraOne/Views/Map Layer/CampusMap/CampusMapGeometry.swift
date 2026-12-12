@@ -7,9 +7,9 @@ enum CampusMapDisplayMode: String, CaseIterable, Identifiable {
     var id: Self { self }
     var title: String {
         switch self {
-        case .blended: return "融合"
-        case .drawing: return "仅绘制图"
-        case .original: return "仅原地图"
+        case .blended: return String(localized: "融合")
+        case .drawing: return String(localized: "仅绘制图")
+        case .original: return String(localized: "仅原地图")
         }
     }
     var symbol: String {
@@ -27,8 +27,8 @@ enum NavigationCameraMode: String {
 
     var title: String {
         switch self {
-        case .northUp: return "正北朝上"
-        case .forward: return "前进方向"
+        case .northUp: return String(localized: "正北朝上")
+        case .forward: return String(localized: "前进方向")
         }
     }
 
@@ -146,11 +146,26 @@ nonisolated enum CampusMarkerLayout {
         let point: CGPoint
     }
     struct Cluster: Identifiable {
-        var items: [Item]
-        var id: String { items.map(\.id).sorted().joined(separator: "|") }
-        var center: CGPoint {
-            CGPoint(x: items.map(\.point.x).reduce(0, +) / CGFloat(items.count),
-                    y: items.map(\.point.y).reduce(0, +) / CGFloat(items.count))
+        private(set) var items: [Item]
+        private(set) var id: String
+        private var sum: CGPoint
+        private(set) var center: CGPoint
+
+        init(_ first: Item) {
+            items = [first]
+            id = first.id
+            sum = first.point
+            center = first.point
+        }
+
+        // Items arrive in sorted ID order. Accumulate in that same order to
+        // preserve the exact centroid and cluster membership at the threshold.
+        mutating func append(_ item: Item) {
+            items.append(item)
+            id += "|" + item.id
+            sum.x += item.point.x
+            sum.y += item.point.y
+            center = CGPoint(x: sum.x / CGFloat(items.count), y: sum.y / CGFloat(items.count))
         }
     }
 
@@ -161,9 +176,74 @@ nonisolated enum CampusMarkerLayout {
                 hypot(cluster.center.x - item.point.x, cluster.center.y - item.point.y) < separation
                     && cluster.items.allSatisfy { hypot($0.point.x - item.point.x, $0.point.y - item.point.y) < separation * 1.6 }
             }) {
-                clusters[index].items.append(item)
-            } else { clusters.append(Cluster(items: [item])) }
+                clusters[index].append(item)
+            } else { clusters.append(Cluster(item)) }
         }
         return clusters
+    }
+}
+
+/// Immutable geography for the selected frame. A camera gesture only changes
+/// the final MapProxy conversion, never the campus-to-geographic projection.
+nonisolated struct CampusDrawingData {
+    struct Road {
+        let coordinates: [CLLocationCoordinate2D]
+        let closed: Bool
+        let covered: Bool
+    }
+    struct Outline {
+        let id: String
+        let kind: String
+        let coordinates: [CLLocationCoordinate2D]
+        let polygon: Bool
+        let point: Bool
+    }
+    struct Label {
+        let id: String
+        let name: String
+        let building: Bool
+        let center: CLLocationCoordinate2D
+    }
+
+    let roads: [Road]
+    let outlines: [Outline]
+    let labels: [Label]
+    let calibrated: Bool
+
+    init(document: CamapDocument, frame: SpatialFrame, placement: TemporaryCampusPlacement?) {
+        calibrated = frame.bindings["mapkit"] != nil
+        func project(_ point: Point) -> CLLocationCoordinate2D? {
+            CampusMapGeometry.coordinate(point, frame: frame, temporary: placement)
+        }
+        let nodes = Dictionary(uniqueKeysWithValues: document.nodes.map { ($0.id, $0.position) })
+        roads = document.edges.compactMap { edge in
+            guard edge.frameId == frame.id else { return nil }
+            let points = edge.points.isEmpty ? [nodes[edge.from], nodes[edge.to]].compactMap { $0 } : edge.points
+            let coordinates = points.compactMap(project)
+            guard !coordinates.isEmpty, coordinates.count == points.count else { return nil }
+            return Road(coordinates: coordinates, closed: edge.closed, covered: edge.covered)
+        }
+        let generic = Set([String(localized: "建筑"), String(localized: "楼梯"), String(localized: "门"),
+                           String(localized: "入口"), String(localized: "出入口")])
+        var text: [Label] = []
+        var shapes: [Outline] = []
+        for feature in document.features where feature.frameId == frame.id && feature.levelId == nil {
+            let points = feature.geometry.points
+            if !feature.name.isEmpty, !generic.contains(feature.name),
+               let center = project(CampusMapGeometry.center(of: points)) {
+                text.append(Label(id: feature.id, name: feature.name, building: feature.kind == "building", center: center))
+            }
+            let coordinates = points.compactMap(project)
+            guard !coordinates.isEmpty, coordinates.count == points.count else { continue }
+            let polygon: Bool, point: Bool
+            switch feature.geometry {
+            case .polygon: polygon = true; point = false
+            case .point: polygon = false; point = true
+            case .line: polygon = false; point = false
+            }
+            shapes.append(Outline(id: feature.id, kind: feature.kind, coordinates: coordinates, polygon: polygon, point: point))
+        }
+        outlines = shapes
+        labels = text.sorted { $0.building == $1.building ? $0.id < $1.id : $0.building }
     }
 }

@@ -58,9 +58,23 @@ extension RemoteDataService {
             parameters: ["schoolID": schoolID, "format": "json"],
             cachePolicy: .reloadIgnoringLocalCacheData, etag: etag)
         if response.statusCode == 304 { return .unchanged }
-        let document: CamapDocument = try decodeNavigation(response.json)
-        try Camap.validate(document)
+        // CampusMapStore validates every document (including injected clients)
+        // before publishing it. Keep the large decode off the UI actor.
+        try validateNavigationEnvelope(response.json)
+        let document: CamapDocument
+        do {
+            document = try await Self.decodeCampusMap(response.json["data"].rawData())
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            throw APIClientError.invalidResponse
+        }
         return .document(CampusMapSnapshot(schoolID: schoolID, document: document, etag: response.etag))
+    }
+
+    @concurrent private static func decodeCampusMap(_ data: Data) async throws -> CamapDocument {
+        try Task.checkCancellation()
+        return try NavigationCoding.decoder().decode(CamapDocument.self, from: data)
     }
 
     func fetchCampusMerchantBindings(schoolID: Int) async throws -> CampusMerchantBindings {
@@ -94,7 +108,7 @@ extension RemoteDataService {
         guard json["code"].int == 200 else {
             throw APIClientError.server(statusCode: json["code"].int ?? 502,
                                         code: json["code"].int ?? 502,
-                                        message: json["message"].string ?? "服务暂不可用", details: try? json["data"].rawData())
+                                        message: json["message"].string ?? String(localized: "服务暂不可用"), details: try? json["data"].rawData())
         }
     }
 

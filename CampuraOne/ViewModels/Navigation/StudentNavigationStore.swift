@@ -14,7 +14,19 @@ final class StudentNavigationStore: ObservableObject {
     }
 
 
-    @Published private(set) var plan: NavigationPlan?
+    @Published private(set) var plan: NavigationPlan? {
+        didSet {
+            // Rebuild on every replacement, including replans with the same session ID.
+            guidanceGeometry = .init(points: plan?.route?.polyline ?? [])
+            var distance = 0.0
+            stopDistances = (plan?.route?.legs ?? []).map { leg in
+                distance += NavigationGuidanceGeometry(points: leg.polyline).total
+                return distance
+            }
+        }
+    }
+    private(set) var guidanceGeometry = NavigationGuidanceGeometry(points: [])
+    private(set) var stopDistances: [Double] = []
     @Published private(set) var isWorking = false
     @Published private(set) var errorMessage: String?
     @Published private(set) var requiresReplan = false
@@ -149,7 +161,7 @@ final class StudentNavigationStore: ObservableObject {
         var command = NavigationCommand(action: .evaluateOptionalStop)
         command.request = request.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let text = command.request, (1...200).contains(text.count) else {
-            errorMessage = "请输入 1～200 字的途经需求"; return
+            errorMessage = String(localized: "请输入 1～200 字的途经需求"); return
         }
         await send(command)
     }
@@ -201,17 +213,17 @@ final class StudentNavigationStore: ObservableObject {
             var command = input
             if command.action != .start {
                 guard let plan = self.plan, !self.requiresRestart else {
-                    self.errorMessage = "请重新开始路线规划"; return
+                    self.errorMessage = String(localized: "请重新开始路线规划"); return
                 }
                 command.sessionID = plan.sessionID
                 command.expectedContextVersion = self.reportedContextVersion ?? plan.contextVersion
                 guard !self.requiresReplan || command.action == .replan || command.action == .end else {
-                    self.errorMessage = "路线状态已变化，请先重新规划"; return
+                    self.errorMessage = String(localized: "路线状态已变化，请先重新规划"); return
                 }
             }
             if command.action == .acceptSuggestion,
                self.plan?.suggestion(command.suggestionID, at: Date()) == nil {
-                self.errorMessage = "此推荐已过期，请重新规划"; self.requiresReplan = true; return
+                self.errorMessage = String(localized: "此推荐已过期，请重新规划"); self.requiresReplan = true; return
             }
             self.isWorking = true
             self.errorMessage = nil
@@ -297,7 +309,7 @@ final class StudentNavigationStore: ObservableObject {
         sourceNotice = nil
         sourceError = nil
         guard isCurrent, plan?.sources.contains(where: { $0.announceID == source.announceID && $0.version == source.version }) == true else {
-            sourceError = "通知来源已变化，请先重新规划"; return
+            sourceError = String(localized: "通知来源已变化，请先重新规划"); return
         }
         do {
             let result = try await client.source(source.announceID)
@@ -305,14 +317,14 @@ final class StudentNavigationStore: ObservableObject {
             guard ticket == generation, sourceRequest == request else { return }
             if let result {
                 guard result.version == source.version else {
-                    sourceError = "通知已更新，请重新规划后查看依据"
+                    sourceError = String(localized: "通知已更新，请重新规划后查看依据")
                     requiresReplan = true
                     previewSuggestionID = nil
                     return
                 }
                 sourceNotice = result.notice
             } else {
-                sourceError = "该通知已撤回或当前不可查看，请重新规划"
+                sourceError = String(localized: "该通知已撤回或当前不可查看，请重新规划")
                 requiresReplan = true
             }
         } catch is CancellationError { }

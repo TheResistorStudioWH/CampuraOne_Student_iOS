@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 
 @MainActor private final class Clock {
     var date = APIDate.parse("2026-10-22 12:00:00")!
@@ -116,7 +117,12 @@ private enum FixtureError: Error { case unavailable }
         let store = fixture.makeStore()
         await store.load(for: 1)
         check(fixture.summaryCalls == 1 && store.aiSummary == nil, "Initial AI failure")
+        var changes = 0
+        let observer = store.objectWillChange.sink { changes += 1 }
         await store.load(for: 1)
+        store.refreshValidity()
+        observer.cancel()
+        check(changes == 0, "Waiting for summary retry must not invalidate the dashboard")
         fixture.clock.advance(4)
         await store.load(for: 1)
         check(fixture.summaryCalls == 1, "No immediate retry storm")

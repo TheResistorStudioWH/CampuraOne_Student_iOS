@@ -19,13 +19,13 @@ struct CampusMapControls: View {
     var body: some View {
         VStack(alignment: .trailing, spacing: 8) {
             Menu {
-                Picker("地图显示方式", selection: $mode) {
+                Picker(String(localized: "地图显示方式"), selection: $mode) {
                     ForEach(CampusMapDisplayMode.allCases) { mode in
                         Label(mode.title, systemImage: mode.symbol).tag(mode)
                     }
                 }
                 if frames.count > 1 {
-                    Picker("校园绘制区域", selection: $selectedFrameID) {
+                    Picker(String(localized: "校园绘制区域"), selection: $selectedFrameID) {
                         ForEach(frames) { frame in Text(frame.name).tag(Optional(frame.id)) }
                     }
                 }
@@ -51,14 +51,14 @@ struct CampusMapControls: View {
                     .accessibilityHint("在正北朝上与前进方向之间切换")
                     .accessibilityIdentifier("campus.map.navigation-camera")
 
-                MapPanelIconButton(title: "回到当前位置并继续跟随", symbol: "location.fill", tint: .accentColor,
+                MapPanelIconButton(title: String(localized: "回到当前位置并继续跟随"), symbol: "location.fill", tint: .accentColor,
                                    action: recenterNavigation)
                     .accessibilityIdentifier("campus.map.resume-following")
             }
 
             if isUncalibrated, mode != .original {
                 HStack(spacing: 12) {
-                    Label(isEditing ? "完成摆放" : "摆放", systemImage: isEditing ? "checkmark" : "hand.draw")
+                    Label(isEditing ? String(localized: "完成摆放") : String(localized: "摆放"), systemImage: isEditing ? "checkmark" : "hand.draw")
                         .frame(minHeight: 44).contentShape(Rectangle())
                         .beButton(toggleEditing)
                         .accessibilityIdentifier("campus.map.placement")
@@ -97,11 +97,11 @@ struct CampusMapStatusRow: View {
     }
 
     private var statusMessage: String? {
-        if let error = map.errorMessage { return "地图未更新：\(error)" }
-        if let error = map.merchantError { return "商家信息未更新：\(error)" }
-        if !map.isLoading, map.snapshot == nil { return "校园地图尚不可用" }
-        if let snapshot = map.snapshot, snapshot.document.frames.isEmpty { return "尚未发布绘制区域" }
-        if let plan = navigation.plan, map.snapshot?.hash != plan.mapHash { return "地图与路线版本不一致，请刷新" }
+        if let error = map.errorMessage { return String(localized: "地图未更新：\(String(describing: error))") }
+        if let error = map.merchantError { return String(localized: "商家信息未更新：\(String(describing: error))") }
+        if !map.isLoading, map.snapshot == nil { return String(localized: "校园地图尚不可用") }
+        if let snapshot = map.snapshot, snapshot.document.frames.isEmpty { return String(localized: "尚未发布绘制区域") }
+        if let plan = navigation.plan, map.snapshot?.hash != plan.mapHash { return String(localized: "地图与路线版本不一致，请刷新") }
         return nil
     }
 
@@ -146,7 +146,7 @@ struct CampusMapStatusRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .alert("校园地图", isPresented: $showsStatusDetails) {
             Text("知道了").beButton(role: .cancel) {}
-        } message: { Text(statusMessage ?? "地图信息已更新。") }
+        } message: { Text(statusMessage ?? String(localized: "地图信息已更新。")) }
     }
 
     private func refresh() {

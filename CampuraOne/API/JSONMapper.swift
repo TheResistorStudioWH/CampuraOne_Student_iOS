@@ -274,11 +274,11 @@ enum JSONMapper {
               let summary = data["summary"].string,
               let isAI = data["isAI"].bool,
               let sources = data["sourceIDs"].array else {
-            throw APIClientError.invalidPayload("通知摘要响应格式无效")
+            throw APIClientError.invalidPayload(String(localized: "通知摘要响应格式无效"))
         }
         let sourceIDs = sources.compactMap(\.int)
         guard sourceIDs.count == sources.count else {
-            throw APIClientError.invalidPayload("通知摘要来源编号无效")
+            throw APIClientError.invalidPayload(String(localized: "通知摘要来源编号无效"))
         }
         return AnnouncementSummary(summary: summary, sourceIDs: sourceIDs, isAI: isAI)
     }

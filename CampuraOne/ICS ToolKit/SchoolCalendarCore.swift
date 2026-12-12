@@ -1,6 +1,6 @@
 import Foundation
 
-struct RemoteSchoolCalendarEvent: Identifiable, Codable {
+nonisolated struct RemoteSchoolCalendarEvent: Identifiable, Codable, Sendable {
     let uid: String
     let title: String
     let content: String?
@@ -30,17 +30,47 @@ struct RemoteSchoolCalendarEvent: Identifiable, Codable {
         let calendar = Calendar.current
         let dayStart = calendar.startOfDay(for: date)
         let dayEnd = calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart
-        let defaultEnd = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: startTime)) ?? startTime
-        let eventEnd = endTime ?? defaultEnd
-        
-        return startTime < dayEnd && eventEnd > dayStart
+        return overlaps(start: dayStart, end: dayEnd)
+    }
+
+    fileprivate func overlaps(start: Date, end: Date) -> Bool {
+        guard startTime < end else { return false }
+        // With no DTEND, the event lasts until midnight after its start date.
+        if let endTime { return endTime > start }
+        return startTime >= start
     }
 }
 
+nonisolated enum SchoolCalendarICSParser {
+    @concurrent static func parsedEvents(_ content: String) async throws -> [RemoteSchoolCalendarEvent] {
+        try Task.checkCancellation()
+        let events = parse(content)
+        try Task.checkCancellation()
+        return events
+    }
 
-enum SchoolCalendarICSParser {
+    private struct Formatters {
+        let date = make("yyyyMMdd", zone: Calendar.current.timeZone)
+        let utc = make("yyyyMMdd'T'HHmmss'Z'", zone: TimeZone(secondsFromGMT: 0)!)
+        let floating = make("yyyyMMdd'T'HHmmss", zone: TimeZone(secondsFromGMT: 0)!)
+
+        private static func make(_ format: String, zone: TimeZone) -> DateFormatter {
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            formatter.timeZone = zone
+            formatter.dateFormat = format
+            return formatter
+        }
+
+        func parse(_ text: String) -> Date? {
+            if text.count == 8 { return date.date(from: text) }
+            return (text.hasSuffix("Z") ? utc : floating).date(from: text)
+        }
+    }
+
     static func parse(_ content: String) -> [RemoteSchoolCalendarEvent] {
         let lines = unfoldedLines(content)
+        let dates = Formatters()
         var events: [RemoteSchoolCalendarEvent] = []
         var currentEvent: [String: String]?
         
@@ -52,7 +82,7 @@ enum SchoolCalendarICSParser {
             
             if line == "END:VEVENT" {
                 if let currentEvent,
-                   let event = makeEvent(from: currentEvent) {
+                   let event = makeEvent(from: currentEvent, dates: dates) {
                     events.append(event)
                 }
                 currentEvent = nil
@@ -105,15 +135,15 @@ enum SchoolCalendarICSParser {
         return (key, unescaped(value))
     }
     
-    private static func makeEvent(from dictionary: [String: String]) -> RemoteSchoolCalendarEvent? {
+    private static func makeEvent(from dictionary: [String: String], dates: Formatters) -> RemoteSchoolCalendarEvent? {
         guard let startRaw = dictionary["DTSTART"],
-              let startTime = parseICSDate(startRaw) else {
+              let startTime = dates.parse(startRaw) else {
             return nil
         }
         
-        let endTime = dictionary["DTEND"].flatMap { parseICSDate($0) }
+        let endTime = dictionary["DTEND"].flatMap { dates.parse($0) }
         let uid = dictionary["UID"] ?? UUID().uuidString
-        let title = dictionary["SUMMARY"] ?? "校历事项"
+        let title = dictionary["SUMMARY"] ?? String(localized: "校历事项")
         let content = dictionary["DESCRIPTION"]
         
         return RemoteSchoolCalendarEvent(
@@ -126,22 +156,6 @@ enum SchoolCalendarICSParser {
         )
     }
     
-    private static func parseICSDate(_ rawValue: String) -> Date? {
-        if rawValue.count == 8 {
-            let formatter = DateFormatter()
-            formatter.locale = Locale(identifier: "en_US_POSIX")
-            formatter.timeZone = Calendar.current.timeZone
-            formatter.dateFormat = "yyyyMMdd"
-            return formatter.date(from: rawValue)
-        }
-        
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        formatter.dateFormat = rawValue.hasSuffix("Z") ? "yyyyMMdd'T'HHmmss'Z'" : "yyyyMMdd'T'HHmmss"
-        return formatter.date(from: rawValue)
-    }
-    
     private static func unescaped(_ value: String) -> String {
         value
             .replacingOccurrences(of: "\\n", with: "\n")
@@ -152,16 +166,22 @@ enum SchoolCalendarICSParser {
 }
 
 
-extension Array where Element == RemoteSchoolCalendarEvent {
+nonisolated extension Array where Element == RemoteSchoolCalendarEvent {
     var sortedByStartTime: [RemoteSchoolCalendarEvent] {
         sorted { $0.startTime < $1.startTime }
     }
     
     func events(on date: Date) -> [RemoteSchoolCalendarEvent] {
-        filter { event in
-            event.occurs(on: date)
-        }
-        .sortedByStartTime
+        let calendar = Calendar.current
+        let start = calendar.startOfDay(for: date)
+        let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start
+        return filter { $0.overlaps(start: start, end: end) }.sortedByStartTime
+    }
+
+    func hasEvents(on date: Date) -> Bool {
+        let calendar = Calendar.current
+        let start = calendar.startOfDay(for: date)
+        let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start
+        return contains { $0.overlaps(start: start, end: end) }
     }
 }
-

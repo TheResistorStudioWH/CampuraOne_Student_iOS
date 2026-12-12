@@ -19,7 +19,7 @@ import Foundation
 /// - DTSTART
 /// - DTEND
 /// - RRULE
-struct ICSEventItem: Identifiable, Hashable {
+nonisolated struct ICSEventItem: Identifiable, Hashable, Sendable {
     let id: String
     let title: String
     let startDate: Date?
@@ -62,7 +62,7 @@ struct ICSEventItem: Identifiable, Hashable {
     /// 列表显示用的地点文本。
     var locationText: String {
         guard let location, !location.isEmpty else {
-            return "暂无地点"
+            return String(localized: "暂无地点")
         }
         return location
     }
@@ -70,7 +70,7 @@ struct ICSEventItem: Identifiable, Hashable {
     /// 列表显示用的说明文本。
     var detailText: String {
         guard let detail, !detail.isEmpty else {
-            return "暂无说明"
+            return String(localized: "暂无说明")
         }
         return detail
     }

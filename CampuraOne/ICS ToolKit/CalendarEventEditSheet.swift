@@ -98,10 +98,10 @@ final class CalendarEventEditPresenter: ObservableObject {
             if granted {
                 selectedEvent = event
             } else {
-                errorMessage = "没有获得日历访问权限，暂时无法添加到系统日历。"
+                errorMessage = String(localized: "没有获得日历访问权限，暂时无法添加到系统日历。")
             }
         } catch {
-            errorMessage = "请求日历权限失败：\(error.localizedDescription)"
+            errorMessage = String(localized: "请求日历权限失败：\(String(describing: error.localizedDescription))")
         }
     }
     

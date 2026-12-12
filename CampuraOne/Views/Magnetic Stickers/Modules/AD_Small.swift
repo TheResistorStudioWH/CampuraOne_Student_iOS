@@ -32,6 +32,7 @@ struct AD_SmallModule: View {
     }
 
     var body: some View {
+        let advertisements = advertisements
         Group {
             if !advertisements.isEmpty {
                 AdvertisementPhotoStack(advertisements: advertisements, aspectRatio: 1)

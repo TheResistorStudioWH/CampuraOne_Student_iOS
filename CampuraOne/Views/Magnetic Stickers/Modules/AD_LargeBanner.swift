@@ -52,6 +52,7 @@ struct AD_LargeBannerRemoteModule: View {
     private var advertisements: [Advertisement] { viewModel.items.activeLargeAdvertisements() }
 
     var body: some View {
+        let advertisements = advertisements
         Group {
             if !advertisements.isEmpty {
                 AD_LargeBanner(advertisements: advertisements)

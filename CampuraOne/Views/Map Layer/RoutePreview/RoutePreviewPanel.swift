@@ -11,10 +11,10 @@ struct RoutePreviewHeader: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var title: String {
-        if route.selectedSource != nil { return "通知原文" }
-        if route.isSelectingOrigin { return "从哪里出发" }
-        if navigation.isGuiding { return "步行导航" }
-        return navigation.plan != nil && !navigation.isCurrent ? "路线待更新" : "路线预览"
+        if route.selectedSource != nil { return String(localized: "通知原文") }
+        if route.isSelectingOrigin { return String(localized: "从哪里出发") }
+        if navigation.isGuiding { return String(localized: "步行导航") }
+        return navigation.plan != nil && !navigation.isCurrent ? String(localized: "路线待更新") : String(localized: "路线预览")
     }
 
     var body: some View {
@@ -24,7 +24,7 @@ struct RoutePreviewHeader: View {
             showBack: true, onBack: onBack, onClose: onClose
         ) {
             if route.isSelectingOrigin, !route.originOptions.isEmpty {
-                MapPanelAction(title: "在地图上选起点", symbol: "hand.tap", action: route.showOverview)
+                MapPanelAction(title: String(localized: "在地图上选起点"), symbol: "hand.tap", action: route.showOverview)
                     .accessibilityIdentifier("route.origin.onMap")
             } else if route.selectedSource == nil, !route.isSelectingOrigin {
                 if let plan = navigation.plan, plan.hasRoute, !navigation.isGuiding, !typeSize.isAccessibilitySize {
@@ -32,7 +32,7 @@ struct RoutePreviewHeader: View {
                 }
                 HStack(spacing: 10) {
                     if navigation.isGuiding {
-                        MapPanelAction(title: route.waitingAtStop ? "继续出发" : route.hasArrived ? "完成" : "结束导航",
+                        MapPanelAction(title: route.waitingAtStop ? String(localized: "继续出发") : route.hasArrived ? String(localized: "完成") : String(localized: "结束导航"),
                                        symbol: route.waitingAtStop ? "arrow.right" : "stop.circle",
                                        prominent: route.waitingAtStop,
                                        tint: route.waitingAtStop ? .accentColor : .red) {
@@ -42,7 +42,7 @@ struct RoutePreviewHeader: View {
                         .accessibilityIdentifier("route.guidance.action")
                         #if DEMO
                         if !route.waitingAtStop && !route.hasArrived {
-                            MapPanelIconButton(title: route.isPlaying ? "暂停行走" : "继续行走",
+                            MapPanelIconButton(title: route.isPlaying ? String(localized: "暂停行走") : String(localized: "继续行走"),
                                                symbol: route.isPlaying ? "pause.fill" : "play.fill", tint: .accentColor) {
                                 if route.isPlaying { route.pausePlayback() } else { route.play() }
                             }
@@ -50,16 +50,16 @@ struct RoutePreviewHeader: View {
                         #endif
                     } else {
                         if navigation.plan?.hasRoute == true {
-                            MapPanelAction(title: "开始步行", symbol: "location.north.fill", prominent: true) { route.startGuidance() }
+                            MapPanelAction(title: String(localized: "开始步行"), symbol: "location.north.fill", prominent: true) { route.startGuidance() }
                                 .disabled(!navigation.isCurrent || navigation.isWorking || route.isCalculating)
                                 .accessibilityIdentifier("route.startGuidance")
                         } else {
-                            MapPanelAction(title: "选择起点", symbol: "location.circle") { route.isSelectingOrigin = true }
+                            MapPanelAction(title: String(localized: "选择起点"), symbol: "location.circle") { route.isSelectingOrigin = true }
                                 .disabled(navigation.isWorking || route.isCalculating)
                                 .accessibilityIdentifier("route.changeOrigin")
                         }
                     }
-                    MapPanelIconButton(title: "查看全程", symbol: "arrow.up.left.and.arrow.down.right", tint: .accentColor, action: route.showOverview)
+                    MapPanelIconButton(title: String(localized: "查看全程"), symbol: "arrow.up.left.and.arrow.down.right", tint: .accentColor, action: route.showOverview)
                         .disabled(navigation.plan?.hasRoute != true || !navigation.isCurrent)
                         .accessibilityIdentifier("route.overview")
                     if !navigation.isGuiding {
@@ -107,8 +107,8 @@ struct RoutePreviewPanel: View {
             VStack(alignment: .leading, spacing: 20) {
                 if let source = route.selectedSource { sourceContent(source).id("source.top") }
                 else if let error = route.preparationError {
-                    message("校园路线暂不可用", error, symbol: "map")
-                    MapPanelAction(title: "重新读取地图", symbol: "arrow.clockwise") { Task { await route.prepare() } }
+                    message(String(localized: "校园路线暂不可用"), error, symbol: "map")
+                    MapPanelAction(title: String(localized: "重新读取地图"), symbol: "arrow.clockwise") { Task { await route.prepare() } }
                 } else if route.isSelectingOrigin { originPicker.id("origins.top") }
                 else if navigation.isWorking || route.isCalculating {
                     VStack(spacing: 12) {
@@ -120,8 +120,8 @@ struct RoutePreviewPanel: View {
                     .accessibilityElement(children: .combine)
                 } else {
                     if let error = navigation.errorMessage {
-                        MapPanelMessage(title: "路线尚未更新", message: error, symbol: "exclamationmark.triangle", tint: .orange)
-                        MapPanelAction(title: navigation.requiresRestart ? "重新规划" : "重试", symbol: "arrow.clockwise") { Task { await route.calculate() } }
+                        MapPanelMessage(title: String(localized: "路线尚未更新"), message: error, symbol: "exclamationmark.triangle", tint: .orange)
+                        MapPanelAction(title: navigation.requiresRestart ? String(localized: "重新规划") : String(localized: "重试"), symbol: "arrow.clockwise") { Task { await route.calculate() } }
                             .disabled(route.origin == nil)
                     }
                     if navigation.requiresReplan || navigation.requiresRestart {
@@ -165,7 +165,7 @@ struct RoutePreviewPanel: View {
         }
         return VStack(alignment: .leading, spacing: 16) {
             if route.canUseCurrentLocation {
-                MapPanelAction(title: "使用当前位置", symbol: "location.fill", prominent: true) {
+                MapPanelAction(title: String(localized: "使用当前位置"), symbol: "location.fill", prominent: true) {
                     dismissKeyboard()
                     Task { await route.useCurrentLocation() }
                 }
@@ -176,12 +176,12 @@ struct RoutePreviewPanel: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if route.originOptions.count > 6 {
-                MapPanelSearchField(prompt: "查找起点", text: $originQuery)
+                MapPanelSearchField(prompt: String(localized: "查找起点"), text: $originQuery)
             }
             if route.originOptions.isEmpty {
-                message("暂无可用起点", "学校还没有发布可通行的路网，可以稍后刷新地图再试。", symbol: "point.topleft.down.curvedto.point.bottomright.up")
+                message(String(localized: "暂无可用起点"), String(localized: "学校还没有发布可通行的路网，可以稍后刷新地图再试。"), symbol: "point.topleft.down.curvedto.point.bottomright.up")
             } else if options.isEmpty {
-                message("没有找到匹配起点", "试试其他地点名称。", symbol: "magnifyingglass")
+                message(String(localized: "没有找到匹配起点"), String(localized: "试试其他地点名称。"), symbol: "magnifyingglass")
             } else {
                 Text("校园起点").font(.headline).accessibilityAddTraits(.isHeader)
                 ForEach(options) { option in
@@ -207,7 +207,7 @@ struct RoutePreviewPanel: View {
             .disabled(navigation.isWorking || route.isCalculating)
             .id("route.itinerary")
             if timing.dwellSeconds > 0 {
-                Label("途中停留约 \(minutes(timing.dwellSeconds)) 分钟，已计入总用时", systemImage: "pause.circle")
+                Label("途中停留约 \(String(describing: minutes(timing.dwellSeconds))) 分钟，已计入总用时", systemImage: "pause.circle")
                     .font(.caption).foregroundStyle(.secondary)
             }
             if navigation.isGuiding { guidanceControls }
@@ -217,18 +217,18 @@ struct RoutePreviewPanel: View {
             Text("步行时间为估计值；路线按本次起点计算。")
                 .font(.caption).foregroundStyle(.secondary)
         } else if plan.status == "unreachable" {
-            message("暂时没有可通行路线", "已发布路网中无法连通所选起终点，请尝试其他起点或等待学校更新。", symbol: "figure.walk.diamond")
+            message(String(localized: "暂时没有可通行路线"), String(localized: "已发布路网中无法连通所选起终点，请尝试其他起点或等待学校更新。"), symbol: "figure.walk.diamond")
             if !plan.waypoints.isEmpty {
                 RouteJourneyCard(plan: plan, originName: route.originName) { route.isSelectingOrigin = true }
             }
         } else if plan.status == "needs_destination" || plan.status == "needs_place_resolution" {
-            message("请选择地点", plan.status == "needs_destination" ? "暂时没有可匹配的下一节课，请选择校园目的地。" : "请确认这次要前往的具体地点。", symbol: "mappin.and.ellipse")
+            message(String(localized: "请选择地点"), plan.status == "needs_destination" ? String(localized: "暂时没有可匹配的下一节课，请选择校园目的地。") : String(localized: "请确认这次要前往的具体地点。"), symbol: "mappin.and.ellipse")
             destinationChoices(plan)
         } else {
-            message("暂时无法展示路线", "请重新规划，或选择其他起点和目的地。", symbol: "map")
+            message(String(localized: "暂时无法展示路线"), String(localized: "请重新规划，或选择其他起点和目的地。"), symbol: "map")
         }
         if let frame = map.snapshot?.document.frames.first(where: { $0.id == plan.route?.frameId }), frame.bindings["mapkit"] == nil {
-            Label(map.displayMode == .original ? "地图未校准，请切换到绘制图查看路线" : "未校准：路线仅表示校园内部关系", systemImage: "exclamationmark.triangle")
+            Label(map.displayMode == .original ? String(localized: "地图未校准，请切换到绘制图查看路线") : String(localized: "未校准：路线仅表示校园内部关系"), systemImage: "exclamationmark.triangle")
                 .font(.subheadline).foregroundStyle(.orange)
                 .beButton { if map.displayMode == .original { map.displayMode = .drawing } }
         }
@@ -262,7 +262,7 @@ struct RoutePreviewPanel: View {
                 }
                 .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                MapPanelIconButton(title: "在地图上查看：\(overlay.name)", symbol: "scope", tint: .accentColor) {
+                MapPanelIconButton(title: String(localized: "在地图上查看：\(String(describing: overlay.name))"), symbol: "scope", tint: .accentColor) {
                     route.focusOverlay(overlay.id)
                 }
                 .disabled(!navigation.isCurrent)
@@ -277,7 +277,7 @@ struct RoutePreviewPanel: View {
                         .foregroundStyle(Color.accentColor).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 4) {
                         Text("来源通知").font(.caption).foregroundStyle(.secondary)
-                        Text(source.title ?? "查看通知原文").font(.subheadline)
+                        Text(source.title ?? String(localized: "查看通知原文")).font(.subheadline)
                             .foregroundStyle(Color.accentColor)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -295,7 +295,7 @@ struct RoutePreviewPanel: View {
         .mapPanelCard()
     }
 
-    private func margin(_ seconds: Int) -> String { seconds < 60 ? "\(seconds) 秒" : "\(seconds / 60) 分钟" }
+    private func margin(_ seconds: Int) -> String { seconds < 60 ? String(localized: "\(String(describing: seconds)) 秒") : String(localized: "\(String(describing: seconds / 60)) 分钟") }
     private func minutes(_ seconds: Int) -> Int { max(1, Int(ceil(Double(seconds) / 60))) }
 
     private var guidanceControls: some View {
@@ -304,22 +304,22 @@ struct RoutePreviewPanel: View {
                 Label("已到达目的地附近", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                 Text("请沿实际建筑入口前往目的地。").font(.caption).foregroundStyle(.secondary)
             } else if route.waitingAtStop {
-                Label("已到达\(route.nextStop?.name ?? "途经点")附近", systemImage: "cup.and.saucer.fill")
-                MapPanelAction(title: "取餐完成，继续出发", symbol: "arrow.right", prominent: true) { route.continueFromStop() }
+                Label("已到达\(route.nextStop?.name ?? String(localized: "途经点"))附近", systemImage: "cup.and.saucer.fill")
+                MapPanelAction(title: String(localized: "取餐完成，继续出发"), symbol: "arrow.right", prominent: true) { route.continueFromStop() }
             } else {
-                Label("剩余约 \(Int(ceil(max(0, route.guidanceGeometry.total - route.guidanceDistance)))) 米", systemImage: "figure.walk")
+                Label("剩余约 \(String(describing: Int(ceil(max(0, route.guidanceGeometry.total - route.guidanceDistance))))) 米", systemImage: "figure.walk")
             }
             HStack(spacing: 20) {
                 #if DEMO
                 if !route.hasArrived && !route.waitingAtStop {
-                    MapPanelIconButton(title: route.isPlaying ? "暂停" : "播放", symbol: route.isPlaying ? "pause.fill" : "play.fill", tint: .accentColor) {
+                    MapPanelIconButton(title: route.isPlaying ? String(localized: "暂停") : String(localized: "播放"), symbol: route.isPlaying ? "pause.fill" : "play.fill", tint: .accentColor) {
                         if route.isPlaying { route.pausePlayback() } else { route.play() }
                     }
-                    MapPanelIconButton(title: "下一步", symbol: "forward.end", tint: .accentColor, action: route.nextGuidanceStep)
+                    MapPanelIconButton(title: String(localized: "下一步"), symbol: "forward.end", tint: .accentColor, action: route.nextGuidanceStep)
                 }
-                MapPanelIconButton(title: "重播", symbol: "arrow.counterclockwise", tint: .accentColor, action: route.startGuidance)
+                MapPanelIconButton(title: String(localized: "重播"), symbol: "arrow.counterclockwise", tint: .accentColor, action: route.startGuidance)
                 #endif
-                MapPanelAction(title: "结束导航", symbol: "stop.circle", tint: .red, action: route.stopGuidance)
+                MapPanelAction(title: String(localized: "结束导航"), symbol: "stop.circle", tint: .red, action: route.stopGuidance)
             }
             .font(.subheadline.weight(.semibold)).foregroundStyle(Color.accentColor)
         }
@@ -345,28 +345,28 @@ struct RoutePreviewPanel: View {
                     }
                 }
             } else if plan.waypoints.isEmpty {
-                Text(plan.recommendationsEnabled ? "可以输入途经需求，再评估是否顺路。" : "自动推荐已关闭，仍可主动评估一次途经需求。")
+                Text(plan.recommendationsEnabled ? String(localized: "可以输入途经需求，再评估是否顺路。") : String(localized: "自动推荐已关闭，仍可主动评估一次途经需求。"))
                     .font(.subheadline).foregroundStyle(.secondary)
             }
             ForEach(Array(plan.decisions.enumerated()), id: \.offset) { _, decision in
-                let name = map.snapshot?.document.features.first(where: { $0.id == decision.placeID })?.name ?? "候选地点"
-                Text("\(name)：\(decision.reasonCode == "insufficient_time" ? "停留后可能影响准时到达，暂不推荐" : "目前没有合适的通行方案")")
+                let name = map.snapshot?.document.features.first(where: { $0.id == decision.placeID })?.name ?? String(localized: "候选地点")
+                Text("\(name)：\(decision.reasonCode == "insufficient_time" ? String(localized: "停留后可能影响准时到达，暂不推荐") : String(localized: "目前没有合适的通行方案"))")
                     .font(.caption).foregroundStyle(.secondary)
                 if let extra = decision.extraSeconds {
-                    Text("比直接前往多用约 \(minutes(extra)) 分钟（含停留）")
+                    Text("比直接前往多用约 \(String(describing: minutes(extra))) 分钟（含停留）")
                         .font(.caption2).foregroundStyle(.secondary)
                 }
             }
             #if DEMO
             if plan.waypoints.isEmpty && plan.suggestions.isEmpty {
-                MapPanelAction(title: "评估顺路取咖啡", symbol: "cup.and.saucer") {
-                    Task { await navigation.evaluateStop("顺路取已下单的咖啡，停留两分钟") }
+                MapPanelAction(title: String(localized: "评估顺路取咖啡"), symbol: "cup.and.saucer") {
+                    Task { await navigation.evaluateStop(String(localized: "顺路取已下单的咖啡，停留两分钟")) }
                 }
             }
             #else
             HStack {
                 TextField("例如：顺路取咖啡", text: $stopRequest).textFieldStyle(.roundedBorder)
-                MapPanelIconButton(title: "评估途经需求", symbol: "arrow.up.circle.fill", tint: .accentColor) {
+                MapPanelIconButton(title: String(localized: "评估途经需求"), symbol: "arrow.up.circle.fill", tint: .accentColor) {
                     dismissKeyboard()
                     Task { await navigation.evaluateStop(stopRequest) }
                 }
@@ -385,12 +385,12 @@ struct RoutePreviewPanel: View {
                 if expired { Text("已过期").font(.caption).foregroundStyle(.secondary) }
                 else if preferred { Text("推荐").font(.caption.bold()).foregroundStyle(Color.accentColor) }
             }
-            Text("多用约 \(minutes(suggestion.extraSeconds)) 分钟 · 停留 \(minutes(suggestion.dwellSeconds)) 分钟")
+            Text("多用约 \(String(describing: minutes(suggestion.extraSeconds))) 分钟 · 停留 \(String(describing: minutes(suggestion.dwellSeconds))) 分钟")
                 .font(.subheadline)
-            Text("全程 \(Int(suggestion.route.distanceMeters.rounded())) 米 · 约 \(minutes(suggestion.timing.totalSeconds)) 分钟")
+            Text("全程 \(String(describing: Int(suggestion.route.distanceMeters.rounded()))) 米 · 约 \(String(describing: minutes(suggestion.timing.totalSeconds))) 分钟")
                 .font(.caption).foregroundStyle(.secondary)
             if let remaining = suggestion.timing.remainingSeconds {
-                Text(remaining >= 0 ? "预留提前到达时间后，仍余 \(margin(remaining))" : "预计可能晚到，不建议添加")
+                Text(remaining >= 0 ? String(localized: "预留提前到达时间后，仍余 \(String(describing: margin(remaining)))") : String(localized: "预计可能晚到，不建议添加"))
                     .font(.caption).foregroundStyle(remaining >= 0 ? Color.green : .orange)
             }
             #if DEMO
@@ -416,12 +416,12 @@ struct RoutePreviewPanel: View {
     }
 
     @ViewBuilder private func suggestionActions(_ suggestion: NavigationSuggestion, expired: Bool) -> some View {
-        MapPanelAction(title: navigation.previewSuggestionID == suggestion.id ? "收起预览" : "比较路线", symbol: "map") {
+        MapPanelAction(title: navigation.previewSuggestionID == suggestion.id ? String(localized: "收起预览") : String(localized: "比较路线"), symbol: "map") {
             navigation.previewSuggestion(navigation.previewSuggestionID == suggestion.id ? nil : suggestion.id)
         }
         .disabled(expired)
         .accessibilityIdentifier("route.suggestion.preview")
-        MapPanelAction(title: "加入途经点", symbol: "plus.circle.fill", prominent: true) {
+        MapPanelAction(title: String(localized: "加入途经点"), symbol: "plus.circle.fill", prominent: true) {
             Task { await navigation.acceptSuggestion(suggestion.id) }
         }
         .disabled(suggestion.timing.late || expired)
@@ -434,10 +434,10 @@ struct RoutePreviewPanel: View {
             $0.levelId == nil && ["building", "merchant", "poi", "gate"].contains($0.kind)
         }.map { NavigationPlace(placeID: $0.id, name: $0.campusDisplayName, kind: $0.kind, frameId: $0.frameId, category: nil) } ?? []
         let candidates = choices.isEmpty ? published : choices
-        if candidates.count > 6 { MapPanelSearchField(prompt: "查找目的地", text: $destinationQuery) }
+        if candidates.count > 6 { MapPanelSearchField(prompt: String(localized: "查找目的地"), text: $destinationQuery) }
         let matches = candidates.filter { destinationQuery.isEmpty || $0.name.localizedStandardContains(destinationQuery) }
         if matches.isEmpty {
-            message("没有找到匹配地点", "试试其他名称，或稍后刷新校园地图。", symbol: "mappin.slash")
+            message(String(localized: "没有找到匹配地点"), String(localized: "试试其他名称，或稍后刷新校园地图。"), symbol: "mappin.slash")
         }
         ForEach(matches) { choice in
             choiceRow(choice.name, symbol: "mappin.and.ellipse") {
@@ -451,14 +451,14 @@ struct RoutePreviewPanel: View {
         if let notice = navigation.sourceNotice {
             if let title = source.title { Text(title).font(.title2.bold()) }
             if let date = source.publishedAt {
-                Label(date.formatted(.dateTime.year().month().day().hour().minute().locale(Locale(identifier: "zh_CN"))),
+                Label(date.formatted(.dateTime.year().month().day().hour().minute()),
                       systemImage: "calendar")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Markdown(notice.content).textSelection(.enabled)
         } else if let error = navigation.sourceError {
-            message("来源通知暂不可查看", error, symbol: "doc.text.magnifyingglass")
-            MapPanelAction(title: "重新读取通知", symbol: "arrow.clockwise") {
+            message(String(localized: "来源通知暂不可查看"), error, symbol: "doc.text.magnifyingglass")
+            MapPanelAction(title: String(localized: "重新读取通知"), symbol: "arrow.clockwise") {
                 Task { await navigation.loadSource(source) }
             }
         } else { ProgressView("正在读取通知原文…") }
@@ -472,20 +472,20 @@ struct RoutePreviewPanel: View {
 
     private func avoidanceText(_ overlay: NavigationOverlay) -> String {
         switch overlay.avoidanceStatus {
-        case "excluded": return "通知明确封闭的道路或入口已从路线中排除。"
-        case "avoided": return "根据来源通知，路线已避开此处。"
-        case "not_fully_avoided": return "此处存在施工提醒，当前路线未能完全避开。"
-        default: return "此处有通知影响，暂时无法生成可通行路线。"
+        case "excluded": return String(localized: "通知明确封闭的道路或入口已从路线中排除。")
+        case "avoided": return String(localized: "根据来源通知，路线已避开此处。")
+        case "not_fully_avoided": return String(localized: "此处存在施工提醒，当前路线未能完全避开。")
+        default: return String(localized: "此处有通知影响，暂时无法生成可通行路线。")
         }
     }
 
     private func warningText(_ code: String) -> String {
         switch code {
-        case "notice_analysis_incomplete": return "部分通知的道路影响尚未分析完成，请同时留意学校通知。"
-        case "late_fixed_stops_preserved": return "已保留指定途经点，预计可能晚到。"
-        case "missing_entrance": return "目的建筑尚未关联室外入口，路线止于附近校园道路。"
-        case "ai_rate_limited", "ai_upstream_unavailable": return "智能建议暂不可用，当前显示基础路线。"
-        default: return "路线存在补充提示，请留意地图标记和来源通知。"
+        case "notice_analysis_incomplete": return String(localized: "部分通知的道路影响尚未分析完成，请同时留意学校通知。")
+        case "late_fixed_stops_preserved": return String(localized: "已保留指定途经点，预计可能晚到。")
+        case "missing_entrance": return String(localized: "目的建筑尚未关联室外入口，路线止于附近校园道路。")
+        case "ai_rate_limited", "ai_upstream_unavailable": return String(localized: "智能建议暂不可用，当前显示基础路线。")
+        default: return String(localized: "路线存在补充提示，请留意地图标记和来源通知。")
         }
     }
 

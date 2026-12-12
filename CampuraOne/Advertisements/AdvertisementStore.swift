@@ -121,9 +121,12 @@ final class AdvertisementStore: ObservableObject {
         guard let scope, !refreshing else { return }
         let runID = generation
         refreshing = true
-        isLoading = items.isEmpty
+        if items.isEmpty { isLoading = true }
         defer {
-            if generation == runID { refreshing = false; isLoading = false }
+            if generation == runID {
+                refreshing = false
+                if isLoading { isLoading = false }
+            }
         }
         do {
             // The full list, not a delta, is authoritative for withdrawals.
@@ -148,17 +151,19 @@ final class AdvertisementStore: ObservableObject {
                 imageLoads.removeValue(forKey: id)
             }
             // Withdrawn or replaced images disappear before the new list is shown.
-            snapshots = snapshots.filter { updated[$0.key.adID] == $0.key }
-            failedImages = failedImages.filter { updated[$0] == descriptors[$0] }
-            descriptors = updated
+            if descriptors != updated || snapshots.keys.contains(where: { updated[$0.adID] != $0 }) {
+                snapshots = snapshots.filter { updated[$0.key.adID] == $0.key }
+                failedImages = failedImages.filter { updated[$0] == descriptors[$0] }
+                descriptors = updated
+            }
             catalog = current.filter { updated[$0.adID] != nil }
             lastVerified = now
-            errorMessage = nil
-            items = catalog
+            if errorMessage != nil { errorMessage = nil }
+            if items != catalog { items = catalog }
             for ad in catalog { preload(ad) }
         } catch {
             guard generation == runID, !Task.isCancelled else { return }
-            errorMessage = "暂时无法核对广告状态"
+            errorMessage = String(localized: "暂时无法核对广告状态")
             expire()
         }
     }
@@ -174,7 +179,8 @@ final class AdvertisementStore: ObservableObject {
         catalog.removeAll { !$0.isActive(at: now) || descriptors[$0.adID] == nil }
         // A failed network check is not evidence of withdrawal, but an old
         // verification must not keep advertising indefinitely while offline.
-        items = now.timeIntervalSince(lastVerified ?? .distantPast) < 60 ? catalog : []
+        let visible = now.timeIntervalSince(lastVerified ?? .distantPast) < 60 ? catalog : []
+        if items != visible { items = visible }
     }
 
     func image(for ad: Advertisement) -> UIImage? {
@@ -217,7 +223,7 @@ final class AdvertisementStore: ObservableObject {
         imageLoads[ad.adID] = (key, task)
     }
 
-    nonisolated private static func downloadImage(from url: URL) async throws -> UIImage {
+    @concurrent private static func downloadImage(from url: URL) async throws -> UIImage {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.urlCache = nil
         configuration.timeoutIntervalForRequest = 15
@@ -232,6 +238,7 @@ final class AdvertisementStore: ObservableObject {
               let source = CGImageSourceCreateWithData(data as CFData, nil),
               let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                 kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceShouldCacheImmediately: true,
                 kCGImageSourceThumbnailMaxPixelSize: 1600,
                 kCGImageSourceCreateThumbnailWithTransform: true
               ] as CFDictionary) else {
@@ -265,6 +272,6 @@ struct AdvertisementImage: View {
         }
         .clipped()
         .animation(.easeInOut(duration: reduceMotion ? 0.1 : 0.25), value: image != nil)
-        .accessibilityLabel("广告 \(advertisement.adID)")
+        .accessibilityLabel("广告 \(String(describing: advertisement.adID))")
     }
 }

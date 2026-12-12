@@ -18,7 +18,16 @@ struct AdvertisementPhotoStack: View {
     @State private var isReturningCard = false
     @State private var turnToken: UUID?
 
-    private var ids: [Int] { advertisements.map(\.adID) }
+    private let ids: [Int]
+    private let available: [Int: Advertisement]
+
+    init(advertisements: [Advertisement], aspectRatio: CGFloat) {
+        self.advertisements = advertisements
+        self.aspectRatio = aspectRatio
+        ids = advertisements.map(\.adID)
+        available = Dictionary(advertisements.map { ($0.adID, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
     private var selectedIndex: Int {
         guard let selectedID = deck.ids.first, let index = ids.firstIndex(of: selectedID) else { return 0 }
         return index
@@ -31,7 +40,6 @@ struct AdvertisementPhotoStack: View {
         if let departingID, !visibleIDs.contains(departingID) {
             visibleIDs.append(departingID)
         }
-        let available = Dictionary(advertisements.map { ($0.adID, $0) }, uniquingKeysWith: { first, _ in first })
         return visibleIDs.compactMap { available[$0] }
     }
 
@@ -72,7 +80,7 @@ struct AdvertisementPhotoStack: View {
                                               advertisement: currentAdvertisement))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("广告图片叠放")
-            .accessibilityValue("第 \(selectedIndex + 1) 张，共 \(advertisements.count) 张")
+            .accessibilityValue("第 \(String(describing: selectedIndex + 1)) 张，共 \(String(describing: advertisements.count)) 张")
             .accessibilityHint("左右轻扫预览，轻点查看促销详情")
             .accessibilityAddTraits(.isButton)
             .accessibilityAction(named: "下一张") { advance(by: 1) }
@@ -100,7 +108,7 @@ struct AdvertisementPhotoStack: View {
     }
 
     private var currentAdvertisement: Advertisement? {
-        advertisements.first { $0.adID == deck.ids.first }
+        deck.ids.first.flatMap { available[$0] }
     }
 
     private func depth(for id: Int) -> Int {

@@ -9,7 +9,7 @@ struct ProductPriceWatchButton: View {
     private var isWatched: Bool { store.snapshot.products.contains { $0.id == product.productID } }
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Label(isWatched ? "已监控" : "监控降价", systemImage: isWatched ? "bell.badge.fill" : "bell.badge")
+            Label(isWatched ? String(localized: "已监控") : String(localized: "监控降价"), systemImage: isWatched ? "bell.badge.fill" : "bell.badge")
                 .font(.subheadline.weight(.semibold))
                 .padding(.horizontal, 12).padding(.vertical, 9)
                 .background(Color.green.opacity(0.12), in: Capsule()).foregroundStyle(.green)
@@ -38,7 +38,7 @@ struct PromotionWatchControls: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label(followed == nil ? "关注活动" : "已关注", systemImage: followed == nil ? "star" : "star.fill")
+            Label(followed == nil ? String(localized: "关注活动") : String(localized: "已关注"), systemImage: followed == nil ? "star" : "star.fill")
                 .font(.subheadline.weight(.semibold)).foregroundStyle(.orange)
                 .padding(.horizontal, 12).padding(.vertical, 9)
                 .background(Color.orange.opacity(0.12), in: Capsule())
@@ -66,7 +66,7 @@ struct PromotionCountdownButton: View {
             let active = controller.activeSaleIDs.contains(event.id)
             let starting = controller.startingSaleIDs.contains(event.id)
             VStack(alignment: .leading, spacing: 5) {
-                Label(active ? "锁屏倒计时已开启" : "开启锁屏倒计时", systemImage: "hourglass")
+                Label(active ? String(localized: "锁屏倒计时已开启") : String(localized: "开启锁屏倒计时"), systemImage: "hourglass")
                     .font(.subheadline.weight(.medium)).foregroundStyle(.orange)
                     .padding(.horizontal, 12).padding(.vertical, 9)
                     .background(Color.orange.opacity(0.1), in: Capsule())

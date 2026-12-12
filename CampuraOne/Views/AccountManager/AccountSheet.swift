@@ -28,7 +28,7 @@ struct AccountSheet: View {
             Form {
                 if let user = authSession.currentUser {
                     Section("当前账号") {
-                        LabeledContent("用户名", value: user.userName)
+                        LabeledContent(String(localized: "用户名"), value: user.userName)
                     }
                     NavigationHistorySection(userID: user.userID)
 

@@ -13,7 +13,7 @@ import Foundation
 /// 轻量级 ICS 生成器。
 ///
 /// 用于把 `[ICSEventItem]` 重新生成 `.ics` 文本，后续可用于导出文件或分享给用户导入系统日历。
-enum SimpleICSGenerator {
+nonisolated enum SimpleICSGenerator {
     
     static func generateCalendar(
         events: [ICSEventItem],

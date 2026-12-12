@@ -10,6 +10,7 @@ import SwiftUI
 import PetaToolKit
 import PetaKitUIX
 import SwiftData
+import Combine
 
 extension Notification.Name {
     static let scrollHomePageToTop = Notification.Name("scrollHomePageToTop")
@@ -32,9 +33,9 @@ enum AppTab: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
             case .dashboard:
-                return "仪表盘"
+                return String(localized: "仪表盘")
             case .map:
-                return "地图"
+                return String(localized: "地图")
         }
     }
     
@@ -52,7 +53,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         namespace: Namespace.ID,
         openDetail: @escaping (_ detail: SelectedDashboardDetail) -> Void,
         isOpened: Binding<Bool>,
-        scrollOffset: Binding<CGFloat>,
+        scrollState: Binding<DashboardScrollState>,
         userProfile: AppUser?,
         isActive: Bool = true
     ) -> some View {
@@ -63,11 +64,30 @@ enum AppTab: String, CaseIterable, Identifiable {
                 bgTransitionContainer: namespace,
                 openDetail: openDetail,
                 isOpened: isOpened,
-                scrollOffset: scrollOffset
+                scrollState: scrollState
             )
         case .map:
             MapView(isActive: isActive)
         }
+    }
+}
+
+/// The tab container needs presentation transitions, not every panel drag,
+/// GPS fix, or guidance tick. The panels and map still observe their full stores.
+@MainActor
+private final class TabPresentation: ObservableObject {
+    let browser = ContentBrowserStore.shared
+    let route = RoutePreviewStore.shared
+    let map = CampusMapStore.shared
+    let objectWillChange: AnyPublisher<Void, Never>
+
+    init() {
+        objectWillChange = Publishers.Merge4(
+            browser.$pages.dropFirst().map { _ in () },
+            route.$target.dropFirst().map { _ in () },
+            route.$isSuspended.removeDuplicates().dropFirst().map { _ in () },
+            map.$focusRequest.dropFirst().map { _ in () }
+        ).eraseToAnyPublisher()
     }
 }
 
@@ -78,11 +98,12 @@ struct ContentView: View {
     let userProfile: AppUser?
 
     @StateObject private var announcementStore = AnnouncementStore()
-    @ObservedObject private var contentBrowser = ContentBrowserStore.shared
-    @ObservedObject private var routePreview = RoutePreviewStore.shared
+    @StateObject private var presentation = TabPresentation()
+    private var contentBrowser: ContentBrowserStore { presentation.browser }
+    private var routePreview: RoutePreviewStore { presentation.route }
     @State private var routeReturnTab: AppTab?
     @State private var contentReturnTab: AppTab?
-    @ObservedObject private var campusMap = CampusMapStore.shared
+    private var campusMap: CampusMapStore { presentation.map }
 
     private var announcementLifecycle: String {
         "\(userProfile?.studentID ?? -1)-\(scenePhase == .active)"
@@ -102,10 +123,10 @@ struct ContentView: View {
     
     @State var showAvatarName = false
     private var showTopBg: Bool {
-        currentTab == .dashboard && scrollOffset >= 0.1
+        currentTab == .dashboard && scrollState.showsBackground
     }
     private var showTopToolbar: Bool {
-        currentTab == .dashboard && scrollOffset >= screen.height / 12
+        currentTab == .dashboard && scrollState.showsToolbar
     }
     
     @State var scaleValue = 1.0
@@ -116,7 +137,7 @@ struct ContentView: View {
     @State var isOpenedDetail = false
     @State private var selectedDetail: SelectedDashboardDetail?
     
-    @State var scrollOffset: CGFloat = 0
+    @State private var scrollState = DashboardScrollState(offset: 0, height: screen.height)
     
     @Namespace var bgTransitionContainer
     
@@ -144,7 +165,7 @@ struct ContentView: View {
                             namespace: bgTransitionContainer,
                             openDetail: openDetail,
                             isOpened: $isOpenedDetail,
-                            scrollOffset: $scrollOffset,
+                            scrollState: $scrollState,
                             userProfile: userProfile,
                             isActive: currentTab == tab
                         )
@@ -293,15 +314,15 @@ struct ContentView: View {
         .onChange(of: currentTab) {
             switch currentTab {
                 case .dashboard:
-                    showAvatarName = scrollOffset >= screen.height / 15
+                    showAvatarName = scrollState.showsName
                 case .map:
                     showAvatarName = true
             }
         }
         
-        .onChange(of: scrollOffset) {
+        .onChange(of: scrollState.showsName) { _, showsName in
             guard currentTab == .dashboard else { return }
-            showAvatarName = scrollOffset >= screen.height / 15
+            showAvatarName = showsName
         }
         
         .animation(.spring(response: 0.6, dampingFraction: 0.76, blendDuration: 1), value: hiddenTabBar)
@@ -367,7 +388,7 @@ struct ContentView: View {
                             ForEach(tabBarList) { item in
                                 VStack(spacing: 4) {
                                     
-                                    if #available(iOS 26.0, *), item.title == "地图" {
+                                    if #available(iOS 26.0, *), item == .map {
                                         Image(systemName: item == currentTab ? "map.circle" : item.icon)
                                         
                                             .font(.system(size: 22))
@@ -484,11 +505,8 @@ struct topToolbar: View {
     @Environment(\.announcementToolbarVisible) private var isToolbarVisible
     
     private var shortAnnounces: [AnnouncementItem] {
-        announcementStore.announces
-            .filter { $0.type.isShortAnnouncement }
-            .sorted { lhs, rhs in
-                (lhs.endTime ?? .distantFuture) < (rhs.endTime ?? .distantFuture)
-            }
+        // The store already orders notices by end time, then by ID.
+        announcementStore.announces.filter { $0.type.isShortAnnouncement }
     }
     
     private var markdownAnnounces: [AnnouncementItem] {
@@ -499,6 +517,7 @@ struct topToolbar: View {
     @State private var showMarkdownAnnouncements = false
     
     var body: some View {
+        let markdownAnnounces = markdownAnnounces
         HStack(spacing: 12) {
             HStack(spacing: 5) {
                 Image(systemName: "exclamationmark.octagon.fill")
@@ -556,6 +575,7 @@ struct topToolbar: View {
     
     @ViewBuilder
     private func toolbar_AnnouncementLabels() -> some View {
+        let shortAnnounces = shortAnnounces
         if shortAnnounces.isEmpty {
             Text("0")
                 .foregroundStyle(.secondary)

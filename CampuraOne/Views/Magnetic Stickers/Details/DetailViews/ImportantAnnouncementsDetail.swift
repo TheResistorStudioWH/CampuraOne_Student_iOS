@@ -34,16 +34,16 @@ struct MarkdownAnnouncementsSheet: View {
                             .contentTransition(.numericText())
                         Spacer()
                         Menu {
-                            Picker("排列方式", selection: $sortByDeadline) {
+                            Picker(String(localized: "排列方式"), selection: $sortByDeadline) {
                                 Text("最近发布").tag(false)
                                 Text("即将截止").tag(true)
                             }
                         } label: {
-                            Label(sortByDeadline ? "即将截止" : "最近发布", systemImage: "arrow.up.arrow.down")
+                            Label(sortByDeadline ? String(localized: "即将截止") : String(localized: "最近发布"), systemImage: "arrow.up.arrow.down")
                                 .foregroundStyle(.secondary)
                         }
                         .accessibilityLabel("通知排序")
-                        .accessibilityValue(sortByDeadline ? "即将截止" : "最近发布")
+                        .accessibilityValue(sortByDeadline ? String(localized: "即将截止") : String(localized: "最近发布"))
                     }
                     .font(.subheadline)
 
@@ -158,7 +158,7 @@ private struct ImportantNoticeCard: View {
 
     @ViewBuilder private var publishedDate: some View {
         if let date = notice.createdAt ?? notice.startTime {
-            Text("\(ImportantNoticeDate.short.string(from: date)) 发布")
+            Text("\(String(describing: ImportantNoticeDate.short.string(from: date))) 发布")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -172,7 +172,7 @@ private struct ImportantNoticeDeadline: View {
         let isEndingSoon = notice.endTime.map { $0.timeIntervalSinceNow <= 86_400 } ?? false
         Label {
             if let end = notice.endTime {
-                Text("\(ImportantNoticeDate.short.string(from: end)) 截止")
+                Text("\(String(describing: ImportantNoticeDate.short.string(from: end))) 截止")
             } else {
                 Text("长期有效")
             }
@@ -199,18 +199,18 @@ private struct ImportantNoticeReader: View {
                     Label("学校通知", systemImage: "doc.text.fill")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.red)
-                    Text(content.heading ?? "重要通知")
+                    Text(content.heading ?? String(localized: "重要通知"))
                         .font(.largeTitle.bold())
                         .fixedSize(horizontal: false, vertical: true)
 
                     VStack(alignment: .leading, spacing: 10) {
                         if let date = notice.createdAt ?? notice.startTime {
-                            LabeledContent("发布时间", value: ImportantNoticeDate.full.string(from: date))
+                            LabeledContent(String(localized: "发布时间"), value: ImportantNoticeDate.full.string(from: date))
                         }
                         if let start = notice.startTime {
-                            LabeledContent("生效时间", value: ImportantNoticeDate.full.string(from: start))
+                            LabeledContent(String(localized: "生效时间"), value: ImportantNoticeDate.full.string(from: start))
                         }
-                        LabeledContent("截止时间", value: notice.endTime.map(ImportantNoticeDate.full.string(from:)) ?? "长期有效")
+                        LabeledContent(String(localized: "截止时间"), value: notice.endTime.map(ImportantNoticeDate.full.string(from:)) ?? String(localized: "长期有效"))
                     }
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -301,7 +301,7 @@ private struct ImportantNoticeContent {
         }
         let plain = MarkdownContent(body).renderPlainText().trimmingCharacters(in: .whitespacesAndNewlines)
         // Plain-text legacy notices retain their full body in the reader.
-        cardTitle = heading ?? String(plain.components(separatedBy: .newlines).first?.prefix(60) ?? "重要通知")
+        cardTitle = heading ?? plain.components(separatedBy: .newlines).first.map { String($0.prefix(60)) } ?? String(localized: "重要通知")
         let preview = heading == nil ? plain.components(separatedBy: .newlines).dropFirst().joined(separator: " ") : plain
         excerpt = String(preview.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression).prefix(180))
     }
@@ -313,7 +313,7 @@ private enum ImportantNoticeDate {
 
     private static func formatter(_ format: String) -> DateFormatter {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.locale = .autoupdatingCurrent
         formatter.timeZone = TimeZone(identifier: "Asia/Shanghai")
         formatter.dateFormat = format
         return formatter

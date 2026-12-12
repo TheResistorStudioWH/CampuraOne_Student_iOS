@@ -26,12 +26,13 @@ struct CourseDateRail: View {
                 .beButton { moveWeek(-1) }
                 .frame(width: width, height: 44, alignment: .leading).accessibilityLabel("上一周")
             GeometryReader { geometry in
+                let visibleDates = dates
                 let inset = min(24, geometry.size.height * 0.08)
                 let span = max(1, geometry.size.height - inset * 2)
                 ZStack(alignment: .topLeading) {
                     ForEach(0..<25, id: \.self) { tick in
                         let y = inset + span * CGFloat(tick) / 24
-                        tickMark(tick, y: y)
+                        tickMark(tick, y: y, date: visibleDates[min(6, tick / 4)])
                             .frame(width: width, height: 30, alignment: .leading)
                             .position(x: width / 2, y: y)
                     }
@@ -48,7 +49,7 @@ struct CourseDateRail: View {
                             }
                         } else {
                             let index = min(6, max(0, Int(((y - inset) / span * 6).rounded())))
-                            select(dates[index])
+                            select(visibleDates[index])
                         }
                     }
                     .onEnded { _ in lastWeekJump = .distantPast })
@@ -78,16 +79,15 @@ struct CourseDateRail: View {
         }
     }
 
-    @ViewBuilder private func tickMark(_ tick: Int, y: CGFloat) -> some View {
+    @ViewBuilder private func tickMark(_ tick: Int, y: CGFloat, date: Date) -> some View {
         let influence = touch.map { max(0, 1 - abs($0.y - y) / 44) } ?? 0
         let isDay = tick.isMultiple(of: 4)
-        let date = dates[min(6, tick / 4)]
         let isToday = isDay && calendar.isDateInToday(date)
         let isSelected = isDay && calendar.isDate(date, inSameDayAs: selectedDate)
         let isKey = isDay && (tick == 0 || tick == 24 || isToday || isSelected)
         if isKey {
             VStack(alignment: .leading, spacing: 1) {
-                Text(isToday ? "今天" : date.formatted(.dateTime.weekday(.narrow)))
+                Text(isToday ? String(localized: "今天") : date.formatted(.dateTime.weekday(.narrow)))
                     .font(.system(size: 9, weight: .medium))
                 Text(date.formatted(.dateTime.day())).font(.system(size: 12, weight: .semibold))
             }
@@ -130,4 +130,4 @@ private struct CourseDateRailPreview: View {
     }
 }
 
-#Preview("日期刻度轴") { CourseDateRailPreview() }
+#Preview(String(localized: "日期刻度轴")) { CourseDateRailPreview() }

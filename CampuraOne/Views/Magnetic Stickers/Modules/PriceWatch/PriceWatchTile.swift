@@ -18,7 +18,7 @@ struct PriceWatchTile: View {
                         .font(.caption).lineLimit(2)
                 } else {
                     Text(store.snapshot.products.isEmpty && store.snapshot.promotions.isEmpty
-                         ? "关注商品与活动\n把优惠留在这里" : "暂无价格变化记录")
+                         ? String(localized: "关注商品与活动\n把优惠留在这里") : String(localized: "暂无价格变化记录"))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)

@@ -21,7 +21,7 @@ struct PromotionLiveActivityWidget: Widget {
                     countdown(context).font(.title2.monospacedDigit().bold()).foregroundStyle(.orange)
                         .multilineTextAlignment(.trailing)
                 }
-                Text("计划开始 \(context.state.startsAt.formatted(date: .omitted, time: .shortened))")
+                Text("计划开始 \(String(describing: context.state.startsAt.formatted(date: .omitted, time: .shortened)))")
                     .font(.caption).foregroundStyle(.secondary)
             }
             .padding()
@@ -41,7 +41,7 @@ struct PromotionLiveActivityWidget: Widget {
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack {
-                        Text("计划开始 \(context.state.startsAt.formatted(date: .omitted, time: .shortened))").font(.caption)
+                        Text("计划开始 \(String(describing: context.state.startsAt.formatted(date: .omitted, time: .shortened)))").font(.caption)
                         Spacer(minLength: 8)
                         countdown(context).font(.title2.monospacedDigit().bold()).foregroundStyle(.orange)
                             .multilineTextAlignment(.trailing)
@@ -72,24 +72,24 @@ struct PromotionLiveActivityWidget: Widget {
 
 #if DEBUG
 private let previewAttributes = PromotionActivityAttributes(scopeID: "preview", saleID: 1,
-    title: "课间限定抢购", merchantName: "校园饮品店",
+    title: String(localized: "课间限定抢购"), merchantName: String(localized: "校园饮品店"),
     detailURL: URL(string: "campuraone://promotion/1?scope=preview")!)
-#Preview("促销 · 锁屏", as: .content, using: previewAttributes) {
+#Preview(String(localized: "促销 · 锁屏"), as: .content, using: previewAttributes) {
     PromotionLiveActivityWidget()
 } contentStates: {
     PromotionActivityAttributes.ContentState(countdownFrom: .now, startsAt: .now.addingTimeInterval(1800))
 }
-#Preview("促销 · 灵动岛展开", as: .dynamicIsland(.expanded), using: previewAttributes) {
+#Preview(String(localized: "促销 · 灵动岛展开"), as: .dynamicIsland(.expanded), using: previewAttributes) {
     PromotionLiveActivityWidget()
 } contentStates: {
     PromotionActivityAttributes.ContentState(countdownFrom: .now, startsAt: .now.addingTimeInterval(90))
 }
-#Preview("促销 · 灵动岛紧凑", as: .dynamicIsland(.compact), using: previewAttributes) {
+#Preview(String(localized: "促销 · 灵动岛紧凑"), as: .dynamicIsland(.compact), using: previewAttributes) {
     PromotionLiveActivityWidget()
 } contentStates: {
     PromotionActivityAttributes.ContentState(countdownFrom: .now, startsAt: .now.addingTimeInterval(90))
 }
-#Preview("促销 · 灵动岛最小", as: .dynamicIsland(.minimal), using: previewAttributes) {
+#Preview(String(localized: "促销 · 灵动岛最小"), as: .dynamicIsland(.minimal), using: previewAttributes) {
     PromotionLiveActivityWidget()
 } contentStates: {
     PromotionActivityAttributes.ContentState(countdownFrom: .now, startsAt: .now.addingTimeInterval(90))

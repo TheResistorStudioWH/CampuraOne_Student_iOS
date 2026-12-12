@@ -66,10 +66,10 @@ nonisolated enum PromotionCountdownEligibility: Equatable {
     var message: String? {
         switch self {
         case .available: nil
-        case .disabled: "系统已关闭实时活动，可在设置中打开。"
-        case .alreadyStarted: "计划开始时间已到。"
-        case .ended: "活动已结束。"
-        case .tooFar: "距离开始较远，请在开始前 8 小时内开启。"
+        case .disabled: String(localized: "系统已关闭实时活动，可在设置中打开。")
+        case .alreadyStarted: String(localized: "计划开始时间已到。")
+        case .ended: String(localized: "活动已结束。")
+        case .tooFar: String(localized: "距离开始较远，请在开始前 8 小时内开启。")
         }
     }
     static func evaluate(startsAt: Date, endsAt: Date?, now: Date, enabled: Bool) -> Self {

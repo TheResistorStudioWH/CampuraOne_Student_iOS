@@ -1,4 +1,14 @@
 import SwiftUI
+import Combine
+
+/// Let StateObject lazily create the 181-day window once per wheel identity.
+private final class CalendarWheelWindow: ObservableObject {
+    @Published var value: SchoolCalendarDateWindow
+
+    init(day: Date, calendar: Calendar) {
+        value = SchoolCalendarDateWindow(centeredOn: day, calendar: calendar)
+    }
+}
 
 /// A native horizontal scroll view owns the drag; the center highlight never moves.
 struct SchoolCalendarDateWheel: View {
@@ -9,7 +19,7 @@ struct SchoolCalendarDateWheel: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .caption2) private var weekdaySize: CGFloat = 9
     @ScaledMetric(relativeTo: .body) private var daySize: CGFloat = 16
-    @State private var window: SchoolCalendarDateWindow
+    @StateObject private var window: CalendarWheelWindow
     @State private var position: Date?
     @State private var presentedDay: Date
 
@@ -22,7 +32,7 @@ struct SchoolCalendarDateWheel: View {
         self.calendar = calendar
         self.hasEvents = hasEvents
         let day = calendar.startOfDay(for: selection.wrappedValue)
-        _window = State(initialValue: SchoolCalendarDateWindow(centeredOn: day, calendar: calendar))
+        _window = StateObject(wrappedValue: CalendarWheelWindow(day: day, calendar: calendar))
         _position = State(initialValue: day)
         _presentedDay = State(initialValue: day)
     }
@@ -36,7 +46,7 @@ struct SchoolCalendarDateWheel: View {
 
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
-                    ForEach(window.days, id: \.self) { day in
+                    ForEach(window.value.days, id: \.self) { day in
                         dayCell(day)
                             .frame(width: cellWidth, height: wheelHeight)
                             .contentShape(Rectangle())
@@ -68,7 +78,7 @@ struct SchoolCalendarDateWheel: View {
             }
             .onScrollPhaseChange { _, phase in
                 if phase == .idle {
-                    window.extendIfNeeded(around: selectedDay)
+                    window.value.extendIfNeeded(around: selectedDay)
                 }
             }
             .onChange(of: cellWidth, initial: true) { _, width in
@@ -80,7 +90,7 @@ struct SchoolCalendarDateWheel: View {
             let day = calendar.startOfDay(for: date)
             guard presentedDay != day else { return }
             presentedDay = day
-            window.include(day)
+            if !window.value.days.contains(day) { window.value.include(day) }
             scrollTo(day)
         }
         .accessibilityElement(children: .ignore)
@@ -105,7 +115,7 @@ struct SchoolCalendarDateWheel: View {
         let isToday = calendar.isDateInToday(day)
 
         return VStack(spacing: 4) {
-            Text(["日", "一", "二", "三", "四", "五", "六"][calendar.component(.weekday, from: day) - 1])
+            Text(calendar.veryShortWeekdaySymbols[calendar.component(.weekday, from: day) - 1])
                 .font(.system(size: weekdaySize, weight: .medium, design: .rounded))
                 .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
 
@@ -126,7 +136,7 @@ struct SchoolCalendarDateWheel: View {
 
     private func select(_ date: Date) {
         let day = calendar.startOfDay(for: date)
-        window.include(day)
+        if !window.value.days.contains(day) { window.value.include(day) }
         withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
             presentedDay = day
             selection = day
@@ -141,7 +151,7 @@ struct SchoolCalendarDateWheel: View {
     }
 
     private func scrollTo(_ day: Date) {
-        guard window.days.contains(day) else { return }
+        guard window.value.days.contains(day) else { return }
         position = day
     }
 
@@ -149,9 +159,9 @@ struct SchoolCalendarDateWheel: View {
         let formatter = DateFormatter()
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "yyyy年M月d日 EEEE"
-        return formatter.string(from: day) + (hasEvents(day) ? "，有校历事项" : "，暂无校历事项")
+        formatter.locale = .autoupdatingCurrent
+        formatter.setLocalizedDateFormatFromTemplate("yMMMEd")
+        return formatter.string(from: day) + (hasEvents(day) ? String(localized: "，有校历事项") : String(localized: "，暂无校历事项"))
     }
 }
 

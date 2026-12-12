@@ -39,7 +39,7 @@ final class LoadableListViewModel<Item>: ObservableObject {
         } catch {
             withAnimation {
                 errorMessage = error.localizedDescription
-                print("列表加载失败：\(error)")
+                print(String(localized: "列表加载失败：\(String(describing: error))"))
             }
             
         }

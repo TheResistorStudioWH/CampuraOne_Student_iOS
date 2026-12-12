@@ -61,7 +61,7 @@ private enum CourseTileDay: String, CaseIterable, Identifiable {
     case today, tomorrow
 
     var id: Self { self }
-    var title: String { self == .today ? "今" : "明" }
+    var title: String { self == .today ? String(localized: "今") : String(localized: "明") }
 
     var date: Date {
         switch self {

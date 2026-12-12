@@ -97,29 +97,29 @@ struct ToolDrawer: View {
         [
             ToolsItem(
                 kind: .randomRecommendation,
-                name: "智能推荐",
-                description: "不知道吃什么?根据你的课表信息推断你的可分配时间,为你推荐最合适的饮食",
+                name: String(localized: "智能推荐"),
+                description: String(localized: "不知道吃什么?根据你的课表信息推断你的可分配时间,为你推荐最合适的饮食"),
                 icon: "sparkles",
                 action: onOpenRandomRecommendation
             ),
             ToolsItem(
                 kind: .lastPurchase,
-                name: "上次购买",
-                description: "快速回到最近订单",
+                name: String(localized: "上次购买"),
+                description: String(localized: "快速回到最近订单"),
                 icon: "clock.arrow.circlepath",
                 action: onOpenLastPurchase
             ),
             ToolsItem(
                 kind: .shoppingBag,
-                name: "购物车",
-                description: "查看已加入的商品",
+                name: String(localized: "购物车"),
+                description: String(localized: "查看已加入的商品"),
                 icon: "cart.fill",
                 action: onOpenShoppingBag
             ),
             ToolsItem(
                 kind: .safetyCheckIn,
-                name: "平安确认",
-                description: "给信任的人发送平安路线与实时路线进程",
+                name: String(localized: "平安确认"),
+                description: String(localized: "给信任的人发送平安路线与实时路线进程"),
                 icon: "checkmark.shield",
                 action: {}
             )
@@ -221,7 +221,7 @@ struct ToolDrawer: View {
     // MARK: 你刚看过
     
     private func recentlyViewedCard(_ item: RecentlyViewedItem) -> some View {
-        ToolDrawerCard(title: item.title, description: "你刚看过 · \(item.description)", icon: item.icon)
+        ToolDrawerCard(title: item.title, description: String(localized: "你刚看过 · \(String(describing: item.description))"), icon: item.icon)
             .beButton {
                 dismiss { openRecentlyViewed(item) }
             }
@@ -284,8 +284,8 @@ struct ToolDrawerButton: View {
                 Haptics.play(.soft)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(isExpand ? "收起实用工具" : "展开实用工具")
-            .accessibilityValue(isExpand ? "已展开" : "已收起")
+            .accessibilityLabel(isExpand ? String(localized: "收起实用工具") : String(localized: "展开实用工具"))
+            .accessibilityValue(isExpand ? String(localized: "已展开") : String(localized: "已收起"))
     }
 }
 

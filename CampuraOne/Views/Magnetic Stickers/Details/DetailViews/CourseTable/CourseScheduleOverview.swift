@@ -9,19 +9,19 @@ struct CourseScheduleTags: View {
     var body: some View {
         CourseTagLayout(spacing: 7) {
             if insights.earlyHour == 8 {
-                tag("早8", color: .orange)
+                tag(String(localized: "早8"), color: .orange)
             }
             if insights.earlyHour == 10 {
-                tag("早10", color: .yellow)
+                tag(String(localized: "早10"), color: .yellow)
             }
             if insights.morningFree {
-                tag("上午空闲", color: .green)
+                tag(String(localized: "上午空闲"), color: .green)
             }
             if insights.afternoonFree {
-                tag("下午空闲", color: .green)
+                tag(String(localized: "下午空闲"), color: .green)
             }
             if insights.eveningStudy {
-                tag("晚自习", color: .purple)
+                tag(String(localized: "晚自习"), color: .purple)
             }
             if insights.napMinutes >= 30 {
                 (Text("可午休约").foregroundColor(.primary)
@@ -97,12 +97,14 @@ struct CourseWeekGrid: View {
     @ScaledMetric(relativeTo: .caption) private var rowHeight: CGFloat = 60
     private let headerHeight: CGFloat = 60
 
-    private var slots: [Int] {
-        Set(events.flatMap { $0 }.compactMap { $0.startDate }.map { minute(of: $0) }).sorted()
-    }
-
     var body: some View {
-        GeometryReader { geometry in
+        let grouped = events.map { day in
+            day.reduce(into: [Int: [ICSEventItem]]()) { groups, event in
+                if let start = event.startDate { groups[minute(of: start), default: []].append(event) }
+            }
+        }
+        let slots = Set(grouped.flatMap(\.keys)).sorted()
+        return GeometryReader { geometry in
             let gutterWidth = max(32, geometry.size.width * 0.1)
             let viewportWidth = max(1, geometry.size.width - gutterWidth - 6)
             let columnWidth = max(64, (viewportWidth - 6 * 5) / 7)
@@ -127,7 +129,8 @@ struct CourseWeekGrid: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(alignment: .top, spacing: 5) {
                             ForEachWithIndex(dates, id: \.self) { index, date in
-                                dayColumn(date, events: events.indices.contains(index) ? events[index] : [], width: columnWidth)
+                                dayColumn(date, slots: slots, coursesByTime: grouped.indices.contains(index) ? grouped[index] : [:],
+                                          count: events.indices.contains(index) ? events[index].count : 0, width: columnWidth)
                                     .id(calendar.startOfDay(for: date))
                             }
                         }
@@ -148,7 +151,8 @@ struct CourseWeekGrid: View {
         .frame(height: headerHeight + CGFloat(max(1, slots.count)) * rowHeight + 6)
     }
 
-    private func dayColumn(_ date: Date, events: [ICSEventItem], width: CGFloat) -> some View {
+    private func dayColumn(_ date: Date, slots: [Int], coursesByTime: [Int: [ICSEventItem]],
+                           count: Int, width: CGFloat) -> some View {
         let today = calendar.isDateInToday(date)
         let selected = calendar.isDate(date, inSameDayAs: selectedDate)
         return VStack(spacing: 0) {
@@ -166,7 +170,7 @@ struct CourseWeekGrid: View {
                     .frame(height: rowHeight)
             } else {
                 ForEach(slots, id: \.self) { slot in
-                    let courses = events.filter { $0.startDate.map { minute(of: $0) == slot } ?? false }
+                    let courses = coursesByTime[slot] ?? []
                     VStack(alignment: .leading, spacing: 3) {
                         ForEach(courses) { event in
                             Text(event.title)
@@ -202,7 +206,7 @@ struct CourseWeekGrid: View {
             Haptics.play(.soft)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(date.formatted(date: .complete, time: .omitted))，共\(events.count)节课")
+        .accessibilityLabel("\(date.formatted(date: .complete, time: .omitted))，共\(count)节课")
     }
 
     @ViewBuilder private func daySymbol(_ date: Date) -> some View {
@@ -306,7 +310,7 @@ private struct CourseTimelineCard: View {
                         Image(systemName: "calendar.badge.plus").font(.caption)
                             .beButton(onAdd)
                             .buttonStyle(.plain)
-                            .accessibilityLabel("添加\(event.title)到系统日历")
+                            .accessibilityLabel("添加\(String(describing: event.title))到系统日历")
                     }
                     if geometry.size.height > 58, let start = event.startDate {
                         Text(start.formatted(date: .omitted, time: .shortened))

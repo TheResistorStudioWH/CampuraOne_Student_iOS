@@ -23,7 +23,7 @@ struct ToolBoxTile: View {
 
     var body: some View {
         DashboardTile(
-            descriptor: DashboardTileDescriptor(id: "toolbox", title: "工具箱", systemImage: "square.grid.2x2.fill"),
+            descriptor: DashboardTileDescriptor(id: "toolbox", title: String(localized: "工具箱"), systemImage: "square.grid.2x2.fill"),
             context: context
         ) {
             ToolBoxModule()
@@ -77,19 +77,19 @@ private enum ToolboxShortcut {
 
     var title: String {
         switch self {
-        case .restroom: "卫生间"
-        case .errands: "找跑腿"
-        case .medicalSupplies: "医疗用品"
-        case .feminineSupplies: "女性用品"
+        case .restroom: String(localized: "卫生间")
+        case .errands: String(localized: "找跑腿")
+        case .medicalSupplies: String(localized: "医疗用品")
+        case .feminineSupplies: String(localized: "女性用品")
         }
     }
 
     var accessibilityTitle: String {
         switch self {
-        case .restroom: "找最近的卫生间"
-        case .errands: "找跑腿"
-        case .medicalSupplies: "寻找医疗用品售卖点"
-        case .feminineSupplies: "寻找女性用品售卖点"
+        case .restroom: String(localized: "找最近的卫生间")
+        case .errands: String(localized: "找跑腿")
+        case .medicalSupplies: String(localized: "寻找医疗用品售卖点")
+        case .feminineSupplies: String(localized: "寻找女性用品售卖点")
         }
     }
 

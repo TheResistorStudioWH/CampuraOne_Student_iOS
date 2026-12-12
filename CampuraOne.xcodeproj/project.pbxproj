@@ -7,6 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A03300000000000000000004 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A03200000000000000000004 /* InfoPlist.xcstrings */; };
+		A03300000000000000000003 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A03200000000000000000003 /* Localizable.xcstrings */; };
+		A03300000000000000000002 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A03200000000000000000002 /* InfoPlist.xcstrings */; };
+		A03300000000000000000001 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A03200000000000000000001 /* Localizable.xcstrings */; };
 		005CA666C2FB77AF326E141D /* NavigationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E69568C66AB135A8DAE4C600 /* NavigationService.swift */; };
 		0B05CA57308F732700C604AE /* CamapKit in Frameworks */ = {isa = PBXBuildFile; productRef = 0B05CA56308F732700C604AE /* CamapKit */; };
 		0B12AC872FDFC72500ECFC94 /* SalesLineDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B12AC862FDFC71C00ECFC94 /* SalesLineDetail.swift */; };
@@ -149,6 +153,10 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		A03200000000000000000004 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = CampuraOneLiveActivities/InfoPlist.xcstrings; sourceTree = SOURCE_ROOT; };
+		A03200000000000000000003 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = CampuraOneLiveActivities/Localizable.xcstrings; sourceTree = SOURCE_ROOT; };
+		A03200000000000000000002 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = CampuraOne/InfoPlist.xcstrings; sourceTree = SOURCE_ROOT; };
+		A03200000000000000000001 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = CampuraOne/Localizable.xcstrings; sourceTree = SOURCE_ROOT; };
 		0B12AC862FDFC71C00ECFC94 /* SalesLineDetail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SalesLineDetail.swift; sourceTree = "<group>"; };
 		0B3F59392FC3380E00980B94 /* CampuraOne.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CampuraOne.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0B8302DF2FDF0D7300B5269A /* AnnouncementListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnouncementListView.swift; sourceTree = "<group>"; };
@@ -562,6 +570,8 @@
 				0B8303222FDF0D7300B5269A /* CampuraOneApp.swift */,
 				0B8303232FDF0D7300B5269A /* Info.plist */,
 				0B8303242FDF0D7300B5269A /* PreviewContainer.swift */,
+				A03200000000000000000001 /* Localizable.xcstrings */,
+				A03200000000000000000002 /* InfoPlist.xcstrings */,
 			);
 			path = CampuraOne;
 			sourceTree = "<group>";
@@ -634,6 +644,8 @@
 		BA218356141F4448D2238C92 /* CampuraOneLiveActivities */ = { isa = PBXGroup; children = (
 				23D102FD9030A18B0FF0AA7E /* Info.plist */,
 				A4C09BEF216311440711BC88 /* PromotionLiveActivity.swift */,
+				A03200000000000000000003 /* Localizable.xcstrings */,
+				A03200000000000000000004 /* InfoPlist.xcstrings */,
 			); path = "CampuraOneLiveActivities"; sourceTree = "<group>"; };
 /* End PBXGroup section */
 
@@ -751,6 +763,7 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
+				zh-Hans,
 				Base,
 			);
 			mainGroup = 0B3F59302FC3380E00980B94;
@@ -782,6 +795,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A03300000000000000000001 /* Localizable.xcstrings in Resources */,
+				A03300000000000000000002 /* InfoPlist.xcstrings in Resources */,
 				0B8303262FDF0D7300B5269A /* Assets.xcassets in Resources */,
 				DA1104000000000000000001 /* CampuraOne/OfflineResources/school-1-v2.camap in Resources */,
 				DA1104000000000000000003 /* CampuraOne/OfflineResources/Marketing in Resources */,
@@ -804,7 +819,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		93615D6038EE2D7FAA7283EB /* Resources */ = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		93615D6038EE2D7FAA7283EB /* Resources */ = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A03300000000000000000004 /* InfoPlist.xcstrings in Resources */, A03300000000000000000003 /* Localizable.xcstrings in Resources */, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -1068,10 +1083,10 @@ PROMOTION_URL_SCHEME = "campuraone";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = CampuraOne/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "域校屿";
+				INFOPLIST_KEY_CFBundleDisplayName = "Campura One";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
-				INFOPLIST_KEY_NSCalendarsUsageDescription = "用于将课程表、校历添加到系统日历。";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Campura One 需要使用你的当前位置，以便在校园地图中显示你的位置并提供附近地点服务。";
+				INFOPLIST_KEY_NSCalendarsUsageDescription = "Add classes and school events to your device calendar.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Campura One uses your location to show where you are on the campus map and find nearby places.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -1085,7 +1100,7 @@ PROMOTION_URL_SCHEME = "campuraone";
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.LX.CampuraOne;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -1109,10 +1124,10 @@ PROMOTION_URL_SCHEME = "campuraone";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = CampuraOne/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "域校屿";
+				INFOPLIST_KEY_CFBundleDisplayName = "Campura One";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
-				INFOPLIST_KEY_NSCalendarsUsageDescription = "用于将课程表、校历添加到系统日历。";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Campura One 需要使用你的当前位置，以便在校园地图中显示你的位置并提供附近地点服务。";
+				INFOPLIST_KEY_NSCalendarsUsageDescription = "Add classes and school events to your device calendar.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Campura One uses your location to show where you are on the campus map and find nearby places.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -1126,7 +1141,7 @@ PROMOTION_URL_SCHEME = "campuraone";
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.LX.CampuraOne;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -1214,10 +1229,10 @@ PROMOTION_URL_SCHEME = "campuraone-demo";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = CampuraOne/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "域校屿";
+				INFOPLIST_KEY_CFBundleDisplayName = "Campura One";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
-				INFOPLIST_KEY_NSCalendarsUsageDescription = "用于将课程表、校历添加到系统日历。";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Campura One 需要使用你的当前位置，以便在校园地图中显示你的位置并提供附近地点服务。";
+				INFOPLIST_KEY_NSCalendarsUsageDescription = "Add classes and school events to your device calendar.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Campura One uses your location to show where you are on the campus map and find nearby places.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -1231,7 +1246,7 @@ PROMOTION_URL_SCHEME = "campuraone-demo";
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.LX.CampuraOne.demo;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG DEMO $(inherited)";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -1259,7 +1274,7 @@ PROMOTION_URL_SCHEME = "campuraone-demo";
 				INFOPLIST_KEY_CampuraWatchUserName = "$(CAMPURA_WATCH_USER_NAME)";
 				CAMPURA_WATCH_PASSWORD = "";
 				INFOPLIST_KEY_CampuraWatchPassword = "$(CAMPURA_WATCH_PASSWORD)";
-				INFOPLIST_KEY_CFBundleDisplayName = "域校屿";
+				INFOPLIST_KEY_CFBundleDisplayName = "Campura One";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKApplication = YES;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.LX.CampuraOne;
@@ -1298,7 +1313,7 @@ PROMOTION_URL_SCHEME = "campuraone-demo";
 				INFOPLIST_KEY_CampuraWatchUserName = "$(CAMPURA_WATCH_USER_NAME)";
 				CAMPURA_WATCH_PASSWORD = "";
 				INFOPLIST_KEY_CampuraWatchPassword = "$(CAMPURA_WATCH_PASSWORD)";
-				INFOPLIST_KEY_CFBundleDisplayName = "域校屿";
+				INFOPLIST_KEY_CFBundleDisplayName = "Campura One";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKApplication = YES;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.LX.CampuraOne;
@@ -1371,7 +1386,7 @@ PROMOTION_URL_SCHEME = "campuraone-demo";
 				INFOPLIST_KEY_CampuraWatchUserName = "$(CAMPURA_WATCH_USER_NAME)";
 				CAMPURA_WATCH_PASSWORD = "";
 				INFOPLIST_KEY_CampuraWatchPassword = "$(CAMPURA_WATCH_PASSWORD)";
-				INFOPLIST_KEY_CFBundleDisplayName = "域校屿";
+				INFOPLIST_KEY_CFBundleDisplayName = "Campura One";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKApplication = YES;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.LX.CampuraOne.demo;
@@ -1410,9 +1425,9 @@ PROMOTION_URL_SCHEME = "campuraone-demo";
 			};
 			name = Demo;
 		};
-		A0BE0F9D606FCE6D3AE68C9E /* Debug */ = { isa = XCBuildConfiguration; buildSettings = { APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; DEVELOPMENT_TEAM = 3839Y9532A; ENABLE_PREVIEWS = YES; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = CampuraOneLiveActivities/Info.plist; INFOPLIST_KEY_CFBundleDisplayName = "促销倒计时"; IPHONEOS_DEPLOYMENT_TARGET = 18.0; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks",); MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = com.LX.CampuraOne.LiveActivities; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = iphoneos; SKIP_INSTALL = YES; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
-		359C3D1314B4A61ED6E3414C /* Demo */ = { isa = XCBuildConfiguration; buildSettings = { APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; DEVELOPMENT_TEAM = 3839Y9532A; ENABLE_PREVIEWS = YES; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = CampuraOneLiveActivities/Info.plist; INFOPLIST_KEY_CFBundleDisplayName = "促销倒计时"; IPHONEOS_DEPLOYMENT_TARGET = 18.0; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks",); MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = com.LX.CampuraOne.demo.LiveActivities; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = iphoneos; SKIP_INSTALL = YES; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG DEMO $(inherited)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Demo; };
-		3701FC851057869542B30D30 /* Release */ = { isa = XCBuildConfiguration; buildSettings = { APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; DEVELOPMENT_TEAM = 3839Y9532A; ENABLE_PREVIEWS = YES; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = CampuraOneLiveActivities/Info.plist; INFOPLIST_KEY_CFBundleDisplayName = "促销倒计时"; IPHONEOS_DEPLOYMENT_TARGET = 18.0; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks",); MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = com.LX.CampuraOne.LiveActivities; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = iphoneos; SKIP_INSTALL = YES; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
+		A0BE0F9D606FCE6D3AE68C9E /* Debug */ = { isa = XCBuildConfiguration; buildSettings = { APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; DEVELOPMENT_TEAM = 3839Y9532A; ENABLE_PREVIEWS = YES; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = CampuraOneLiveActivities/Info.plist; INFOPLIST_KEY_CFBundleDisplayName = "Promotion countdown"; IPHONEOS_DEPLOYMENT_TARGET = 18.0; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks",); MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = com.LX.CampuraOne.LiveActivities; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = iphoneos; SKIP_INSTALL = YES; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
+		359C3D1314B4A61ED6E3414C /* Demo */ = { isa = XCBuildConfiguration; buildSettings = { APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; DEVELOPMENT_TEAM = 3839Y9532A; ENABLE_PREVIEWS = YES; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = CampuraOneLiveActivities/Info.plist; INFOPLIST_KEY_CFBundleDisplayName = "Promotion countdown"; IPHONEOS_DEPLOYMENT_TARGET = 18.0; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks",); MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = com.LX.CampuraOne.demo.LiveActivities; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = iphoneos; SKIP_INSTALL = YES; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG DEMO $(inherited)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Demo; };
+		3701FC851057869542B30D30 /* Release */ = { isa = XCBuildConfiguration; buildSettings = { APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; DEVELOPMENT_TEAM = 3839Y9532A; ENABLE_PREVIEWS = YES; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = CampuraOneLiveActivities/Info.plist; INFOPLIST_KEY_CFBundleDisplayName = "Promotion countdown"; IPHONEOS_DEPLOYMENT_TARGET = 18.0; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks",); MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = com.LX.CampuraOne.LiveActivities; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = iphoneos; SKIP_INSTALL = YES; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited)"; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */

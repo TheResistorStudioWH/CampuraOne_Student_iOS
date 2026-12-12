@@ -98,11 +98,11 @@ struct userInfo: View {
     
     var body: some View {
         VStack {
-            infoCard(title: "手机号", sf: "phone.fill", content: "18071077418", showBool: showPhone)
+            infoCard(title: String(localized: "手机号"), sf: "phone.fill", content: "18071077418", showBool: showPhone)
             
-            infoCard(title: "邮箱地址", sf: "envelope.fill", content: "3364006414@qq.com", showBool: showEmail)
+            infoCard(title: String(localized: "邮箱地址"), sf: "envelope.fill", content: "3364006414@qq.com", showBool: showEmail)
             
-            infoCard(title: "微软账户", sf: "微软logo", content: "3364006414@outlook.com", showBool: showOutlook)
+            infoCard(title: String(localized: "微软账户"), sf: "微软logo", content: "3364006414@outlook.com", showBool: showOutlook)
             
             infoCard(title: "Apple ID", sf: "apple.logo", content: "lshayc1own@icloud.com", showBool: showAppleID)
             
@@ -130,7 +130,7 @@ struct userInfo: View {
                     }
                    
                     Text(title)
-                    if title == "手机号" {
+                    if sf == "phone.fill" {
                         Text("86")
                             .font(.system(size: 14))
                             .bold()
@@ -155,7 +155,7 @@ struct userInfo: View {
                             .frame(width: 40)
                             .opacity(0)
                     }
-                    Text("尚未绑定\(title)噢")
+                    Text("尚未绑定\(String(describing: title))噢")
                     
                 }
             }
@@ -211,7 +211,7 @@ struct infoCard: View {
                     }
                    
                     Text(title)
-                    if title == "手机号" {
+                    if sf == "phone.fill" {
                         Text("86")
                             .font(.system(size: 14))
                             .bold()

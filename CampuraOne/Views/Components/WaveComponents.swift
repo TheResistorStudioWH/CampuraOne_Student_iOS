@@ -24,7 +24,7 @@ private struct WaveTrack: Shape {
 struct WaveProgressView: View {
     var value: Double? = nil
     var tint: Color = .accentColor
-    var label = "加载进度"
+    var label = String(localized: "加载进度")
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -44,7 +44,7 @@ struct WaveProgressView: View {
         .frame(height: 16)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
-        .accessibilityValue(value.map { "\(Int(min(1, max(0, $0.isFinite ? $0 : 0)) * 100))%" } ?? "正在加载")
+        .accessibilityValue(value.map { "\(Int(min(1, max(0, $0.isFinite ? $0 : 0)) * 100))%" } ?? String(localized: "正在加载"))
     }
 }
 
@@ -54,7 +54,7 @@ struct WaveSlider: View {
     @Binding var value: Double
     var range: ClosedRange<Double> = 0...1
     var step: Double = 0.01
-    var label = "调整数值"
+    var label = String(localized: "调整数值")
     var tint: Color = .accentColor
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -85,7 +85,7 @@ private struct WaveComponentGallery: View {
         Form {
             Section("确定进度") { WaveProgressView(value: value) }
             Section("等待加载") { WaveProgressView() }
-            Section("波浪滑块") { WaveSlider(value: $value, label: "预览数值") }
+            Section("波浪滑块") { WaveSlider(value: $value, label: String(localized: "预览数值")) }
         }
     }
 }

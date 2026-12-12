@@ -4,12 +4,14 @@ import SwiftData
 
 struct CourseTableDetail: DashboardDetailContent {
     static let tileDescriptor = DashboardTileDescriptor(
-        id: "courseTable", title: "日程表", systemImage: "calendar.badge.clock"
+        id: "courseTable", title: String(localized: "日程表"), systemImage: "calendar.badge.clock"
     )
 
     @ObservedObject private var courseStore = CourseScheduleStore.shared
     @State private var selectedDate = Calendar.current.startOfDay(for: Date())
     @State private var showsDatePicker = false
+    @State private var weekURL: URL?
+    @State private var dayURL: URL?
     @StateObject private var calendarPresenter = CalendarEventEditPresenter()
     private let calendar = Calendar.current
 
@@ -20,7 +22,6 @@ struct CourseTableDetail: DashboardDetailContent {
         return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: monday) }
     }
     private var dayEvents: [ICSEventItem] { events(on: selectedDate) }
-    private var weekEvents: [[ICSEventItem]] { weekDates.map { events(on: $0) } }
 
     var body: some View {
         GeometryReader { geometry in
@@ -63,7 +64,7 @@ struct CourseTableDetail: DashboardDetailContent {
         )) {
             Button("知道了", role: .cancel) { calendarPresenter.errorMessage = nil }
         } message: {
-            Text(calendarPresenter.errorMessage ?? "未知错误")
+            Text(calendarPresenter.errorMessage ?? String(localized: "未知错误"))
         }
     }
 
@@ -117,7 +118,6 @@ struct CourseTableDetail: DashboardDetailContent {
             }
                 .padding(12)
                 .frame(idealWidth: 320)
-                .environment(\.locale, Locale(identifier: "zh_CN"))
                 .presentationCompactAdaptation(.popover)
                 .onChange(of: selectedDate) { _, _ in showsDatePicker = false }
         }
@@ -151,7 +151,7 @@ struct CourseTableDetail: DashboardDetailContent {
     }
 
     private var dateLabel: some View {
-        Text(selectedDate.formatted(.dateTime.year().month().day().locale(Locale(identifier: "zh_CN"))))
+        Text(selectedDate.formatted(.dateTime.year().month().day()))
             .font(.title2)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
@@ -176,7 +176,10 @@ struct CourseTableDetail: DashboardDetailContent {
     }
 
     private var weekSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let weekDates = weekDates
+        let weekEvents = weekDates.map { events(on: $0) }
+        let exportEvents = weekEvents.flatMap { $0 }
+        return VStack(alignment: .leading, spacing: 12) {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(weekDates.contains(where: calendar.isDateInToday) ? "本周课表" : "当周课表")
@@ -188,18 +191,25 @@ struct CourseTableDetail: DashboardDetailContent {
                     }
                 }
                 Spacer()
-                exportLink(events: weekEvents.flatMap { $0 }, week: true)
+                exportLink(url: weekURL, week: true)
+            }
+            .onChange(of: exportEvents, initial: true) { _, events in
+                weekURL = exportURL(events: events, week: true)
             }
             CourseWeekGrid(dates: weekDates, events: weekEvents, selectedDate: $selectedDate)
         }
     }
 
     private var daySection: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        let dayEvents = dayEvents
+        return VStack(alignment: .leading, spacing: 16) {
             HStack {
-                Text(calendar.isDateInToday(selectedDate) ? "今日日程" : "当日日程").font(.headline)
+                Text(calendar.isDateInToday(selectedDate) ? String(localized: "今日日程") : String(localized: "当日日程")).font(.headline)
                 Spacer()
-                exportLink(events: dayEvents, week: false)
+                exportLink(url: dayURL, week: false)
+            }
+            .onChange(of: dayEvents, initial: true) { _, events in
+                dayURL = exportURL(events: events, week: false)
             }
             if courseStore.isLoading {
                 ProgressView("正在加载课表").frame(maxWidth: .infinity, minHeight: 180)
@@ -224,23 +234,30 @@ struct CourseTableDetail: DashboardDetailContent {
         }
     }
 
-    @ViewBuilder private func exportLink(events: [ICSEventItem], week: Bool) -> some View {
-        if !events.isEmpty, let url = try? ICSFileExporter.makeTemporaryICSFile(
-            events: events, calendarName: week ? "本周课程" : "当天课程",
-            fileName: week ? "课程表-本周" : "课程表-当天"
-        ) {
+    // A real file URL preserves the system ICS icon, size and available actions.
+    // Only replace it when the events change, never on layout or sheet updates.
+    private func exportURL(events: [ICSEventItem], week: Bool) -> URL? {
+        guard !events.isEmpty else { return nil }
+        return try? ICSFileExporter.makeTemporaryICSFile(
+            events: events, calendarName: week ? String(localized: "本周课程") : String(localized: "当天课程"),
+            fileName: week ? String(localized: "课程表-本周") : String(localized: "课程表-当天")
+        )
+    }
+
+    @ViewBuilder private func exportLink(url: URL?, week: Bool) -> some View {
+        if let url {
             ShareLink(item: url) { Image(systemName: "calendar.badge.plus") }
                 .buttonStyle(.bordered)
-                .accessibilityLabel(week ? "添加本周课程到日历" : "添加当天课程到日历")
+                .accessibilityLabel(week ? String(localized: "添加本周课程到日历") : String(localized: "添加当天课程到日历"))
         }
     }
 
     private func events(on date: Date) -> [ICSEventItem] {
-        CourseScheduleResolver.events(on: date, from: courseStore.events, calendar: calendar)
+        courseStore.events(on: date, calendar: calendar)
     }
 
     private func weekDateTitle(_ date: Date) -> String {
-        date.formatted(.dateTime.month().day().locale(Locale(identifier: "zh_CN")))
+        date.formatted(.dateTime.month().day())
     }
 
     // The edge-aligned date rail and independently scrolling content require this

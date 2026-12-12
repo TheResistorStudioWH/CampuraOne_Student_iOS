@@ -339,11 +339,16 @@ nonisolated struct NavigationGuidanceGeometry {
         let symbol: String
     }
     let points: [Point]
-    var lengths: [Double] { zip(points, points.dropFirst()).map { hypot($0.x - $1.x, $0.y - $1.y) } }
-    var total: Double { lengths.reduce(0, +) }
+    let lengths: [Double]
+    let total: Double
+
+    init(points: [Point]) {
+        self.points = points
+        lengths = zip(points, points.dropFirst()).map { hypot($0.x - $1.x, $0.y - $1.y) }
+        total = lengths.reduce(0, +)
+    }
 
     func sample(at progress: Double) -> Sample? {
-        let lengths = lengths
         guard points.count >= 2 else { return nil }
         var remaining = min(max(0, progress), total)
         for i in lengths.indices {
@@ -362,18 +367,18 @@ nonisolated struct NavigationGuidanceGeometry {
                 let angle = atan2(u.x * v.y - u.y * v.x, u.x * v.x + u.y * v.y)
                 if abs(angle) > 5 * .pi / 6 {
                     return Sample(position: position, forward: Point(b.x - a.x, b.y - a.y), segment: i,
-                                  distanceToTurn: distance, instruction: "掉头", symbol: "arrow.uturn.down")
+                                  distanceToTurn: distance, instruction: String(localized: "掉头"), symbol: "arrow.uturn.down")
                 }
                 if abs(angle) > .pi / 6 {
                     // CAMAP local axes: +x east, +y north before binding rotation.
                     return Sample(position: position, forward: Point(b.x - a.x, b.y - a.y), segment: i,
-                                  distanceToTurn: distance, instruction: angle > 0 ? "左转" : "右转",
+                                  distanceToTurn: distance, instruction: angle > 0 ? String(localized: "左转") : String(localized: "右转"),
                                   symbol: angle > 0 ? "arrow.turn.up.left" : "arrow.turn.up.right")
                 }
                 distance += lengths[turn]; turn += 1
             }
             return Sample(position: position, forward: Point(b.x - a.x, b.y - a.y), segment: i,
-                          distanceToTurn: distance, instruction: "到达目的地附近", symbol: "flag.checkered")
+                          distanceToTurn: distance, instruction: String(localized: "到达目的地附近"), symbol: "flag.checkered")
         }
         return nil
     }

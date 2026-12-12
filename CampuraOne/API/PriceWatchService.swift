@@ -35,7 +35,7 @@ private final class DemoPriceWatchRepository: PriceWatchRepository {
             guard let id = row["productID"] as? Int, let price = row["price"] as? Double,
                   let title = row["productName"] as? String else { continue }
             let name = title.replacingOccurrences(of: "【演示】", with: "")
-            let merchant = shops.first { $0["shopID"] as? Int == row["mainShopID"] as? Int }?["shopName"] as? String ?? "校园商家"
+            let merchant = shops.first { $0["shopID"] as? Int == row["mainShopID"] as? Int }?["shopName"] as? String ?? String(localized: "校园商家")
             let baseline = price + Double(index + 2)
             result.products.append(.init(id: id, title: name, merchantName: merchant,
                                          priceAtFollow: Decimal(baseline), followedAt: day(-13)))
@@ -44,19 +44,19 @@ private final class DemoPriceWatchRepository: PriceWatchRepository {
                 PriceWatchPoint(productID: id, date: day(-12 + $0.offset * 2), price: $0.element)
             }
             result.notices.append(.init(id: "demo-drop-\(id)", kind: .priceDrop, targetID: id,
-                title: "\(name)降价了", message: "\(merchant) · ¥\(Int(baseline)) → ¥\(Int(price))，比关注时便宜 ¥\(index + 2)",
+                title: String(localized: "\(String(describing: name))降价了"), message: String(localized: "\(String(describing: merchant)) · ¥\(String(describing: Int(baseline))) → ¥\(String(describing: Int(price)))，比关注时便宜 ¥\(String(describing: index + 2))"),
                 occurredAt: now.addingTimeInterval(Double(-index * 1800))))
         }
         for row in catalog["promotions"] as? [[String: Any]] ?? [] {
             guard let id = row["saleID"] as? Int, let rule = row["saleRule"] as? String else { continue }
             let title = rule.replacingOccurrences(of: "【演示】", with: "").components(separatedBy: "；").first ?? rule
             let product = products.first { $0["productID"] as? Int == row["productID"] as? Int }
-            let merchant = shops.first { $0["shopID"] as? Int == product?["mainShopID"] as? Int }?["shopName"] as? String ?? "校园商家"
+            let merchant = shops.first { $0["shopID"] as? Int == product?["mainShopID"] as? Int }?["shopName"] as? String ?? String(localized: "校园商家")
             result.promotions.append(.init(id: id, title: title, merchantName: merchant,
                 startsAt: APIDate.parse(row["startTime"] as? String ?? "") ?? day(-1),
                 endsAt: APIDate.parse(row["endTime"] as? String ?? ""), followedAt: day(-2)))
             result.notices.append(.init(id: "demo-sale-\(id)", kind: .promotion, targetID: id,
-                title: "\(merchant)上新优惠", message: title, occurredAt: now.addingTimeInterval(-3600)))
+                title: String(localized: "\(String(describing: merchant))上新优惠"), message: title, occurredAt: now.addingTimeInterval(-3600)))
         }
         snapshots[scope] = result
         return result

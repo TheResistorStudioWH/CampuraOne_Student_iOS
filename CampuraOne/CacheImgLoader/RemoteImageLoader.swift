@@ -12,105 +12,47 @@ import Combine
 @MainActor
 final class RemoteImageLoader: ObservableObject {
     
-    @Published var image: Image?
-    @Published var isLoading = false
-    @Published var loadFailed = false
-    
-    private let url: URL?
-    private let cacheKey: String?
-    private var request: DataRequest?
-    
-    init(url: URL?, cacheKey: String? = nil) {
-        self.url = url
-        self.cacheKey = cacheKey
+    struct Source: Equatable {
+        let url: URL?
+        let cacheKey: String?
     }
-    
-    func load() {
+
+    @Published private(set) var image: Image?
+    private var source: Source?
+
+    func load(_ source: Source) async {
+        guard !Task.isCancelled else { return }
+        if self.source != source {
+            self.source = source
+            if image != nil { image = nil }
+        }
+        guard image == nil, let url = source.url else { return }
         #if DEBUG
         if PreviewAPI.isEnabled {
-            image = PreviewAPI.localImage(url: url?.absoluteString).map { Image(uiImage: $0) }
-            isLoading = false
-            loadFailed = image == nil
+            image = PreviewAPI.localImage(url: url.absoluteString).map { Image(uiImage: $0) }
             return
         }
         #endif
-        guard !isLoading else { return }
-        guard image == nil else { return }
-        
-        guard let url else {
-            withAnimation {
-                loadFailed = true
-            }
-            return
-        }
-        
-        if let cachedUIImage = cachedImage(for: url) {
-            withAnimation {
-                image = Image(uiImage: cachedUIImage)
-                loadFailed = false
-            }
-            return
-        }
-        
-        withAnimation {
-            isLoading = true
-            loadFailed = false
-        }
-        
-        request = AF.request(url)
-            .validate(statusCode: 200..<300)
-            .responseData { [weak self] response in
-                Task { @MainActor in
-                    guard let self else { return }
-                    
-                    withAnimation {
-                        self.isLoading = false
-                    }
-                    
-                    switch response.result {
-                    case .success(let data):
-                        guard let uiImage = UIImage(data: data) else {
-                            withAnimation {
-                                self.loadFailed = true
-                            }
-                            return
-                        }
-                        
-                        self.cacheImage(uiImage, for: url)
-                        
-                        withAnimation {
-                            self.image = Image(uiImage: uiImage)
-                            self.loadFailed = false
-                        }
-                        
-                    case .failure:
-                        withAnimation {
-                            self.loadFailed = true
-                        }
-                    }
-                }
-            }
-    }
-    
-    func cancel() {
-        request?.cancel()
-        request = nil
-    }
-    
-    private func cachedImage(for url: URL) -> UIImage? {
-        if let cacheKey {
-            return RemoteImageCache.shared.image(for: cacheKey, url: url)
+        let cache = RemoteImageCache.shared
+        let key = source.cacheKey ?? url.absoluteString
+        let loaded: UIImage?
+        if let cached = await cache.image(for: key, url: url) {
+            loaded = cached
         } else {
-            return RemoteImageCache.shared.image(for: url)
+            guard !Task.isCancelled else { return }
+            do {
+                let data = try await AF.request(url)
+                    .validate(statusCode: 200..<300)
+                    .serializingData(automaticallyCancelling: true).value
+                try Task.checkCancellation()
+                loaded = await cache.store(data, for: key, url: url)
+            } catch {
+                // Keep the existing placeholder. A later appearance can retry.
+                return
+            }
         }
-    }
-    
-    private func cacheImage(_ image: UIImage, for url: URL) {
-        if let cacheKey {
-            RemoteImageCache.shared.setImage(image, for: cacheKey, url: url)
-        } else {
-            RemoteImageCache.shared.setImage(image, for: url)
-        }
+        guard !Task.isCancelled, self.source == source, let loaded else { return }
+        withAnimation { image = Image(uiImage: loaded) }
     }
 }
 

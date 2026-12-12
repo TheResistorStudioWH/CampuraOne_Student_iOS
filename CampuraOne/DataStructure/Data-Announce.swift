@@ -24,11 +24,11 @@ enum AnnouncementType: Int, Codable, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .dailyShort:
-            return "日常通知"
+            return String(localized: "日常通知")
         case .emergencyShort:
-            return "紧急通知"
+            return String(localized: "紧急通知")
         case .importantMarkdown:
-            return "重要通知"
+            return String(localized: "重要通知")
         }
     }
     

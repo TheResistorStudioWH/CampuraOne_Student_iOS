@@ -13,7 +13,7 @@ struct RouteResumeCard: View {
                 .frame(width: 36).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text("继续查看路线").font(.subheadline.weight(.semibold))
-                Text(navigation.plan?.destination?.name ?? route.target?.title ?? "校园路线")
+                Text(navigation.plan?.destination?.name ?? route.target?.title ?? String(localized: "校园路线"))
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 0)

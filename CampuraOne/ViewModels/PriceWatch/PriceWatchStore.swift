@@ -73,7 +73,7 @@ final class PriceWatchStore: ObservableObject {
             snapshot.products.sort { $0.followedAt > $1.followedAt }
             snapshot.promotions.sort { $0.followedAt > $1.followedAt }
             didLoad = true; errorMessage = nil
-        } catch { errorMessage = "暂时无法读取关注记录，请稍后重试。" }
+        } catch { errorMessage = String(localized: "暂时无法读取关注记录，请稍后重试。") }
         scopeChanged(next)
         deliverPendingLink()
     }
@@ -115,7 +115,7 @@ final class PriceWatchStore: ObservableObject {
         do {
             try repository.save(next, scope: scope)
             snapshot = next; errorMessage = nil; return true
-        } catch { errorMessage = "保存失败，关注状态尚未更改。"; return false }
+        } catch { errorMessage = String(localized: "保存失败，关注状态尚未更改。"); return false }
     }
 
     func handlePromotionURL(_ url: URL, expectedScheme: String) {
@@ -128,7 +128,7 @@ final class PriceWatchStore: ObservableObject {
         guard let pendingLink, let scope else { return }
         self.pendingLink = nil
         guard pendingLink.scope == scope.storageKey else {
-            errorMessage = "此活动属于其他账号或学校，请切换后查看。"; return
+            errorMessage = String(localized: "此活动属于其他账号或学校，请切换后查看。"); return
         }
         openPromotion(pendingLink.saleID)
     }

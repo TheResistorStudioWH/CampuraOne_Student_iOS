@@ -45,13 +45,13 @@ enum SearchPickerItem: CaseIterable, Identifiable, Hashable {
     var name: String {
         switch self {
             case .all:
-                return "全局"
+                return String(localized: "全局")
             case .product:
-                return "按商品"
+                return String(localized: "按商品")
             case .shop:
-                return "按商户"
+                return String(localized: "按商户")
             case .smart:
-                return "智能全局"
+                return String(localized: "智能全局")
         }
     }
     
@@ -515,7 +515,7 @@ private struct SearchHistoryList: View {
                         onDelete(item)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("删除历史搜索 \(item)")
+                    .accessibilityLabel("删除历史搜索 \(String(describing: item))")
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
@@ -663,13 +663,13 @@ private struct SearchInputSuggestionList: View {
             }
 
             suggestions = Array(candidateItems.prefix(8))
-            if suggestions.isEmpty { errorMessage = "没有匹配的候选词，可以继续输入或点击搜索。" }
+            if suggestions.isEmpty { errorMessage = String(localized: "没有匹配的候选词，可以继续输入或点击搜索。") }
             isLoading = false
         } catch is CancellationError {
             isLoading = false
         } catch {
             guard !Task.isCancelled else { return }
-            errorMessage = "暂时无法获取候选词，请点击搜索重试。"
+            errorMessage = String(localized: "暂时无法获取候选词，请点击搜索重试。")
             suggestions = []
             isLoading = false
         }
@@ -704,7 +704,7 @@ struct SearchPicker: View {
                 }
                 Haptics.play(.soft)
             }
-            .accessibilityLabel("搜索范围：\(selection.name)")
+            .accessibilityLabel("搜索范围：\(String(describing: selection.name))")
             .accessibilityHint("点击展开搜索范围选择")
     }
 }

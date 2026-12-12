@@ -32,7 +32,7 @@ struct ContentRouteActions: View {
                     }
                 } label: {
                     HStack {
-                        Label(merchant?.name ?? "先选择适用商家", systemImage: "storefront")
+                        Label(merchant?.name ?? String(localized: "先选择适用商家"), systemImage: "storefront")
                         Spacer(minLength: 8)
                         Image(systemName: "chevron.up.chevron.down")
                     }
@@ -47,7 +47,7 @@ struct ContentRouteActions: View {
                 }
                 .disabled(isPerforming || map.isLoading || navigation.isWorking)
                 if route.isSuspended, let destination = navigation.plan?.destination {
-                    Text("当前行程前往\(destination.name)，加入途经点后会重新计算用时。")
+                    Text("当前行程前往\(String(describing: destination.name))，加入途经点后会重新计算用时。")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             } else {
@@ -82,7 +82,7 @@ struct ContentRouteActions: View {
         }
         .confirmationDialog("预计在这里停留多久？", isPresented: $showsWaypointOptions, titleVisibility: .visible) {
             ForEach([0, 2, 5, 10, 15, 30], id: \.self) { minutes in
-                Text(minutes == 0 ? "只途经，不停留" : "停留 \(minutes) 分钟").beButton {
+                Text(minutes == 0 ? String(localized: "只途经，不停留") : String(localized: "停留 \(String(describing: minutes)) 分钟")).beButton {
                     if let target = waypointTarget {
                         waypointTarget = nil
                         perform(.waypoint, target: target, minutes: Double(minutes))
@@ -96,22 +96,22 @@ struct ContentRouteActions: View {
     }
 
     @ViewBuilder private func routeButtons(_ target: RoutePreviewTarget) -> some View {
-        MapPanelAction(title: "设为目的地", symbol: ContentRouteIntent.destination.symbol, prominent: true) {
+        MapPanelAction(title: String(localized: "设为目的地"), symbol: ContentRouteIntent.destination.symbol, prominent: true) {
             request(.destination, target: target)
         }.accessibilityIdentifier("content.preview.route")
-        MapPanelAction(title: "加入途经点", symbol: "plus.circle") { request(.waypoint, target: target) }
+        MapPanelAction(title: String(localized: "加入途经点"), symbol: "plus.circle") { request(.waypoint, target: target) }
             .accessibilityIdentifier("content.route.waypoint")
-        MapPanelIconButton(title: "在地图上查看商家", symbol: "scope", tint: .accentColor) {
+        MapPanelIconButton(title: String(localized: "在地图上查看商家"), symbol: "scope", tint: .accentColor) {
             if let id = target.destination { map.focus(on: [id]) }
         }.accessibilityIdentifier("content.preview.map")
     }
 
     private var locationMessage: String {
-        if detail.merchants.isEmpty { return "暂未关联商家" }
-        if detail.merchants.count > 1, merchant == nil { return "请选择这次要前往的具体商家。" }
-        if map.isLoading { return "正在读取商家位置…" }
-        if map.merchantError != nil || map.errorMessage != nil { return "商家位置暂不可用，请刷新地图后再试。" }
-        return "商家暂未设置位置"
+        if detail.merchants.isEmpty { return String(localized: "暂未关联商家") }
+        if detail.merchants.count > 1, merchant == nil { return String(localized: "请选择这次要前往的具体商家。") }
+        if map.isLoading { return String(localized: "正在读取商家位置…") }
+        if map.merchantError != nil || map.errorMessage != nil { return String(localized: "商家位置暂不可用，请刷新地图后再试。") }
+        return String(localized: "商家暂未设置位置")
     }
 
     private func request(_ intent: ContentRouteIntent, target: RoutePreviewTarget) {

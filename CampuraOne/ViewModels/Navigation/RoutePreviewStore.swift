@@ -13,7 +13,7 @@ final class RoutePreviewStore: ObservableObject {
     }
     @Published private(set) var target: RoutePreviewTarget?
     @Published private(set) var origin: NavigationOrigin?
-    @Published private(set) var originName = "当前位置"
+    @Published private(set) var originName = String(localized: "当前位置")
     @Published var isSelectingOrigin = false
     @Published var selectedSource: NavigationSource?
     @Published private(set) var fitRequest = UUID()
@@ -34,7 +34,7 @@ final class RoutePreviewStore: ObservableObject {
     private var playbackTask: Task<Void, Never>?
     private var guidancePlanID: String?
     var isGuiding: Bool { navigation.isGuiding }
-    var guidanceGeometry: NavigationGuidanceGeometry { .init(points: navigation.plan?.route?.polyline ?? []) }
+    var guidanceGeometry: NavigationGuidanceGeometry { navigation.guidanceGeometry }
     var guidanceSample: NavigationGuidanceGeometry.Sample? { guidanceGeometry.sample(at: guidanceDistance) }
     private var arrivalTolerance: Double {
         #if DEMO
@@ -50,8 +50,8 @@ final class RoutePreviewStore: ObservableObject {
         return stops[completedStops]
     }
     private var nextStopDistance: Double? {
-        guard nextStop != nil, let legs = navigation.plan?.route?.legs, completedStops < legs.count else { return nil }
-        return legs.prefix(completedStops + 1).reduce(0) { $0 + NavigationGuidanceGeometry(points: $1.polyline).total }
+        guard nextStop != nil, navigation.stopDistances.indices.contains(completedStops) else { return nil }
+        return navigation.stopDistances[completedStops]
     }
     private var latestLocation: CLLocation?
     private var userID: Int?
@@ -83,14 +83,14 @@ final class RoutePreviewStore: ObservableObject {
               let frame = map.snapshot?.document.frames.first(where: { $0.id == navigation.plan?.route?.frameId }),
               CampusMapGeometry.gpsOrigin(location, frame: frame) != nil,
               let binding = frame.bindings["mapkit"] else {
-            guidanceLocationMessage = "等待准确定位…"; return
+            guidanceLocationMessage = String(localized: "等待准确定位…"); return
         }
         let point = binding.unproject(Point(location.coordinate.longitude, location.coordinate.latitude))
         if guidancePlanID != navigation.plan?.planID { guidanceDistance = 0; guidancePlanID = navigation.plan?.planID }
         guard let projection = guidanceGeometry.projectedProgress(of: point, after: guidanceDistance), projection.distance <= 35 else {
-            guidanceLocationMessage = "已偏离路线，请重新规划"; return
+            guidanceLocationMessage = String(localized: "已偏离路线，请重新规划"); return
         }
-        guidanceLocationMessage = nil
+        if guidanceLocationMessage != nil { guidanceLocationMessage = nil }
         advanceGuidance(to: max(guidanceDistance, projection.progress))
         #endif
     }
@@ -105,7 +105,7 @@ final class RoutePreviewStore: ObservableObject {
         #if DEMO
         play()
         #else
-        guidanceLocationMessage = "等待准确定位…"
+        guidanceLocationMessage = String(localized: "等待准确定位…")
         updateLocation(latestLocation)
         #endif
         fitRoute()
@@ -129,7 +129,8 @@ final class RoutePreviewStore: ObservableObject {
         if let stopDistance = nextStopDistance, distance >= stopDistance - arrivalTolerance {
             guidanceDistance = stopDistance; waitingAtStop = true; pausePlayback(); return
         }
-        guidanceDistance = min(guidanceGeometry.total, max(0, distance))
+        let nextDistance = min(guidanceGeometry.total, max(0, distance))
+        if guidanceDistance != nextDistance { guidanceDistance = nextDistance }
         if hasArrived { pausePlayback() }
     }
 
@@ -168,7 +169,7 @@ final class RoutePreviewStore: ObservableObject {
 
     func useCurrentLocation() async {
         guard let gps = currentGPSOrigin else { return }
-        origin = gps; originName = "当前位置"; isSelectingOrigin = false
+        origin = gps; originName = String(localized: "当前位置"); isSelectingOrigin = false
         await calculate()
     }
 
@@ -191,9 +192,9 @@ final class RoutePreviewStore: ObservableObject {
             catch { return }
         }
         guard ticket == generation, !Task.isCancelled else { return }
-        guard map.snapshot != nil else { preparationError = map.errorMessage ?? "学校尚未发布校园地图"; return }
+        guard map.snapshot != nil else { preparationError = map.errorMessage ?? String(localized: "学校尚未发布校园地图"); return }
         if let gps = currentGPSOrigin {
-            origin = gps; originName = "当前位置"
+            origin = gps; originName = String(localized: "当前位置")
             await calculate()
         } else {
             #if DEMO
@@ -209,18 +210,18 @@ final class RoutePreviewStore: ObservableObject {
         guard let document = map.snapshot?.document else { return [] }
         #if DEMO
         guard let node = document.nodes.first(where: { $0.id == PreviewNavigation.startID }) else { return [] }
-        return [OriginOption(id: node.id, name: "学生宿舍17栋附近", frameID: node.frameId)]
+        return [OriginOption(id: node.id, name: String(localized: "学生宿舍17栋附近"), frameID: node.frameId)]
         #else
         let connected = Set(document.edges.filter { !$0.closed }.flatMap { [$0.from, $0.to] })
         return document.nodes.filter { connected.contains($0.id) }.map { node in
             let frame = document.frames.first { $0.id == node.frameId }
-            return OriginOption(id: node.id, name: "\(node.name.isEmpty ? "校园路点" : node.name) · \(frame?.name ?? "校园")", frameID: node.frameId)
+            return OriginOption(id: node.id, name: "\(node.name.isEmpty ? String(localized: "校园路点") : node.name) · \(frame?.name ?? String(localized: "校园"))", frameID: node.frameId)
         }
         #endif
     }
 
     func selectOrigin(_ option: OriginOption) async {
-        origin = option.origin; originName = "所选起点：\(option.name)"
+        origin = option.origin; originName = String(localized: "所选起点：\(String(describing: option.name))")
         isSelectingOrigin = false
         await calculate()
     }
@@ -247,15 +248,15 @@ final class RoutePreviewStore: ObservableObject {
     }
 
     func waypointIssue(for target: RoutePreviewTarget) -> String? {
-        guard isPresented, navigation.plan != nil else { return "请先设置目的地并规划一条路线，再加入途经点。" }
-        guard canAddWaypoint else { return "当前路线正在更新或已过期，请先返回路线查看。" }
+        guard isPresented, navigation.plan != nil else { return String(localized: "请先设置目的地并规划一条路线，再加入途经点。") }
+        guard canAddWaypoint else { return String(localized: "当前路线正在更新或已过期，请先返回路线查看。") }
         guard let id = target.destination,
               map.snapshot?.document.features.contains(where: { $0.id == id && (target.frameID == nil || $0.frameId == target.frameID) }) == true else {
-            return "这个地点尚未关联当前校园地图。"
+            return String(localized: "这个地点尚未关联当前校园地图。")
         }
-        if navigation.plan?.destination?.placeID == id { return "这里已是当前路线的目的地。" }
+        if navigation.plan?.destination?.placeID == id { return String(localized: "这里已是当前路线的目的地。") }
         if navigation.plan?.waypoints.contains(where: { $0.placeID == id }) == true { return "这里已在当前路线的途经点中。" }
-        if (navigation.plan?.waypoints.count ?? 0) >= 10 { return "一条路线最多可添加 10 个途经点。" }
+        if (navigation.plan?.waypoints.count ?? 0) >= 10 { return String(localized: "一条路线最多可添加 10 个途经点。") }
         return nil
     }
 
@@ -264,7 +265,7 @@ final class RoutePreviewStore: ObservableObject {
         actionError = waypointIssue(for: target)
         guard actionError == nil, let id = target.destination else { return false }
         guard dwellMinutes.isFinite, (0...120).contains(dwellMinutes) else {
-            actionError = "停留时间应为 0～120 分钟。"; return false
+            actionError = String(localized: "停留时间应为 0～120 分钟。"); return false
         }
         let ticket = generation
         stopGuidance()
@@ -274,7 +275,7 @@ final class RoutePreviewStore: ObservableObject {
         guard ticket == generation else { return false }
         guard navigation.errorMessage == nil, navigation.isCurrent,
               navigation.plan?.waypoints.contains(where: { $0.placeID == id }) == true else {
-            actionError = navigation.errorMessage ?? "暂时无法加入这个途经点，请返回路线检查通行情况。"
+            actionError = navigation.errorMessage ?? String(localized: "暂时无法加入这个途经点，请返回路线检查通行情况。")
             return false
         }
         refreshRouteFit()
@@ -287,15 +288,15 @@ final class RoutePreviewStore: ObservableObject {
         actionError = nil
         guard let id = newTarget.destination,
               map.snapshot?.document.features.contains(where: { $0.id == id && (newTarget.frameID == nil || $0.frameId == newTarget.frameID) }) == true else {
-            actionError = "这个地点尚未关联当前校园地图。"; return false
+            actionError = String(localized: "这个地点尚未关联当前校园地图。"); return false
         }
         guard isPresented else { open(newTarget); return true }
         guard canAddWaypoint else {
-            actionError = "当前路线正在更新或已过期，请先返回路线查看。"; return false
+            actionError = String(localized: "当前路线正在更新或已过期，请先返回路线查看。"); return false
         }
         if navigation.plan?.destination?.placeID == id { return true }
         guard navigation.plan?.waypoints.contains(where: { $0.placeID == id }) != true else {
-            actionError = "这里已是途经点，请先在路线中移除，再设为目的地。"; return false
+            actionError = String(localized: "这里已是途经点，请先在路线中移除，再设为目的地。"); return false
         }
         let ticket = generation
         stopGuidance()
@@ -304,7 +305,7 @@ final class RoutePreviewStore: ObservableObject {
         await navigation.update(destination: id, clearArrival: true)
         guard ticket == generation else { return false }
         guard navigation.errorMessage == nil, navigation.isCurrent, navigation.plan?.destination?.placeID == id else {
-            actionError = navigation.errorMessage ?? "目的地尚未更新，请返回路线检查。"; return false
+            actionError = navigation.errorMessage ?? String(localized: "目的地尚未更新，请返回路线检查。"); return false
         }
         target = newTarget
         resolvedDestination = id

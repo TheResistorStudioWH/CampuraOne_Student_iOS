@@ -191,7 +191,7 @@ struct StatusBar: View {
                             .statusBarCapsuleStyle()
                     } else if let errorMessage = courseStore.errorMessage {
                         Label(
-                            "课程信息加载失败：\(errorMessage)",
+                            "课程信息加载失败：\(String(describing: errorMessage))",
                             systemImage: "exclamationmark.triangle"
                         )
                         .fixedSize(horizontal: true, vertical: false)
@@ -275,15 +275,12 @@ struct StatusBar: View {
             
             if !courseStore.isLoading,
                courseStore.errorMessage == nil {
-                courseParseMessage = "服务器没有返回课程表"
+                courseParseMessage = String(localized: "服务器没有返回课程表")
             }
             return
         }
         
-        nextCourse = CourseScheduleResolver.nextEvent(
-            after: now,
-            from: courseStore.events
-        ).flatMap { event in
+        nextCourse = courseStore.nextEvent(after: now).flatMap { event in
             guard let startTime = event.startDate else { return nil }
             return StatusBarCourse(
                 id: event.id,
@@ -294,7 +291,7 @@ struct StatusBar: View {
         }
         
         if nextCourse == nil {
-            courseParseMessage = "课程表已加载，但当前没有后续课程"
+            courseParseMessage = String(localized: "课程表已加载，但当前没有后续课程")
         } else {
             courseParseMessage = nil
         }
@@ -379,11 +376,11 @@ struct StatusBar: View {
 
         switch assessment.urgency {
         case .comfortable:
-            text = "\(departureTimeText(assessment.suggestedDeparture)) 出发·步行约 \(walkingMinutes) 分钟"
+            text = String(localized: "\(String(describing: departureTimeText(assessment.suggestedDeparture))) 出发·步行约 \(String(describing: walkingMinutes)) 分钟")
         case .leaveSoon:
-            text = "建议尽快出发·步行约 \(walkingMinutes) 分钟"
+            text = String(localized: "建议尽快出发·步行约 \(String(describing: walkingMinutes)) 分钟")
         case .late:
-            text = "可能迟到·步行约 \(walkingMinutes) 分钟"
+            text = String(localized: "可能迟到·步行约 \(String(describing: walkingMinutes)) 分钟")
         }
 
         return Label(text, systemImage: assessment.urgency.icon)
@@ -394,7 +391,7 @@ struct StatusBar: View {
 
     private func departureTimeText(_ date: Date) -> String {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.locale = .autoupdatingCurrent
         formatter.dateFormat = "HH:mm"
         return formatter.string(from: date)
     }
@@ -482,10 +479,10 @@ struct StatusBar: View {
         Label {
             if let subtitle = purchase.subtitle,
                !subtitle.isEmpty {
-                Text("上次购买：\(purchase.title) · \(subtitle)")
+                Text("上次购买：\(String(describing: purchase.title)) · \(String(describing: subtitle))")
                     .fixedSize(horizontal: true, vertical: false)
             } else {
-                Text("上次购买：\(purchase.title)")
+                Text("上次购买：\(String(describing: purchase.title))")
                     .fixedSize(horizontal: true, vertical: false)
             }
         } icon: {
@@ -505,7 +502,7 @@ struct StatusBar: View {
         _ item: RecentlyViewedItem
     ) -> some View {
         Label {
-            Text("你刚看过：\(item.title)")
+            Text("你刚看过：\(String(describing: item.title))")
                 .fixedSize(horizontal: true, vertical: false)
         } icon: {
             Image(systemName: item.icon)
@@ -527,7 +524,7 @@ struct StatusBar: View {
         let remaining = startTime.timeIntervalSince(now)
         
         guard remaining > 0 else {
-            return "课程即将开始"
+            return String(localized: "课程即将开始")
         }
         
         let totalMinutes = max(Int(ceil(remaining / 60)), 1)
@@ -535,11 +532,11 @@ struct StatusBar: View {
         let minutes = totalMinutes % 60
         
         if hours > 0 && minutes > 0 {
-            return "距上课还有 \(hours) h \(minutes) min"
+            return String(localized: "距上课还有 \(String(describing: hours)) h \(String(describing: minutes)) min")
         } else if hours > 0 {
-            return "距上课还有 \(hours) h"
+            return String(localized: "距上课还有 \(String(describing: hours)) h")
         } else {
-            return "距上课还有 \(minutes) min"
+            return String(localized: "距上课还有 \(String(describing: minutes)) min")
         }
     }
 }

@@ -16,7 +16,7 @@ import SwiftData
 
 struct SalesTimeLineDetailView: DashboardDetailContent {
     static let tileDescriptor = DashboardTileDescriptor(
-        id: "salesTimeline", title: "最近促销", systemImage: "tag.fill"
+        id: "salesTimeline", title: String(localized: "最近促销"), systemImage: "tag.fill"
     )
 
     @State var mode: SalesTimelineMode
@@ -114,8 +114,8 @@ struct SalesTimeLineDetailView: DashboardDetailContent {
                 .buttonStyle(.plain)
                 .accessibilityHint(
                     mode == option
-                    ? "再次点击可刷新当前榜单"
-                    : "切换到\(option.title)"
+                    ? String(localized: "再次点击可刷新当前榜单")
+                    : String(localized: "切换到\(String(describing: option.title))")
                 )
             }
         }
@@ -250,7 +250,7 @@ struct SalesTimelineDetailRow: View {
             
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(product?.productName ?? event.saleRule ?? "促销活动")
+                    Text(product?.productName ?? event.saleRule ?? String(localized: "促销活动"))
                         .font(.headline)
                         .lineLimit(2)
                     
@@ -287,7 +287,7 @@ struct SalesTimelineDetailRow: View {
                         event.endTime?.formatted(
                             date: .abbreviated,
                             time: .omitted
-                        ) ?? "长期有效"
+                        ) ?? String(localized: "长期有效")
                     )
                 }
                 .font(.caption)
@@ -344,26 +344,26 @@ struct SalesTimelineDetailRow: View {
 private extension SaleEvent {
     var remainingText: String {
         guard let endTime else {
-            return "长期有效"
+            return String(localized: "长期有效")
         }
         
         let remaining = endTime.timeIntervalSinceNow
         guard remaining > 0 else {
-            return "已结束"
+            return String(localized: "已结束")
         }
         
         if remaining < 3_600 {
             let minutes = max(Int(ceil(remaining / 60)), 1)
-            return "剩余 \(minutes) 分钟"
+            return String(localized: "剩余 \(String(describing: minutes)) 分钟")
         }
         
         if remaining < 86_400 {
             let hours = max(Int(ceil(remaining / 3_600)), 1)
-            return "剩余 \(hours) 小时"
+            return String(localized: "剩余 \(String(describing: hours)) 小时")
         }
         
         let days = max(Int(ceil(remaining / 86_400)), 1)
-        return "剩余 \(days) 天"
+        return String(localized: "剩余 \(String(describing: days)) 天")
     }
     
     var remainingColor: Color {

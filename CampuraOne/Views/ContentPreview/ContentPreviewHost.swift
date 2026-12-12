@@ -156,7 +156,7 @@ struct PreviewPanelHeader<Actions: View>: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 12) {
                 if showBack {
-                    MapPanelIconButton(title: "返回", symbol: "chevron.left", action: onBack)
+                    MapPanelIconButton(title: String(localized: "返回"), symbol: "chevron.left", action: onBack)
                         .accessibilityIdentifier("content.preview.back")
                 }
                 VStack(alignment: .leading, spacing: 4) {
@@ -168,7 +168,7 @@ struct PreviewPanelHeader<Actions: View>: View {
                     }
                 }
                 Spacer(minLength: 0)
-                MapPanelIconButton(title: "关闭预览", symbol: "xmark", action: onClose)
+                MapPanelIconButton(title: String(localized: "关闭预览"), symbol: "xmark", action: onClose)
                     .accessibilityIdentifier("content.preview.close")
             }
             .accessibilityElement(children: .contain)
@@ -194,7 +194,7 @@ private struct ContentDetailHeader: View {
 
     var body: some View {
         let detail = model.items.first
-        PreviewPanelHeader(title: detail?.title ?? "内容预览", subtitle: detail?.subtitle,
+        PreviewPanelHeader(title: detail?.title ?? String(localized: "内容预览"), subtitle: detail?.subtitle,
                            showBack: browser.pages.count > 1, onBack: browser.back, onClose: onClose) {
             if let detail {
                 ContentRouteActions(page: page, browser: browser, detail: detail)

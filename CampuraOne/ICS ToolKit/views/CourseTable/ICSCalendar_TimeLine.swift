@@ -47,10 +47,11 @@ struct ICSCalendar_TimeLine: View {
                 .font(.caption)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
+                let date = displayDate ?? Date()
                 CalendarTimeLineView(
-                    events: events,
-                    minimumTimelineHeight: minimumTimelineHeight,
-                    displayDate: displayDate
+                    displayEvents: Array(courseStore.events(on: date).prefix(8)),
+                    resolvedDisplayDate: date,
+                    minimumTimelineHeight: minimumTimelineHeight
                 )
             }
         }
@@ -67,7 +68,33 @@ struct ICSCalendar_TimeLine: View {
 final class CourseScheduleStore: ObservableObject {
     static let shared = CourseScheduleStore()
 
-    @Published private(set) var events: [ICSEventItem] = []
+    @Published private(set) var events: [ICSEventItem] = [] {
+        didSet { prepared = nil; days.removeAll() }
+    }
+    private var prepared: CourseScheduleResolver.Schedule?
+    private var days: [Date: [ICSEventItem]] = [:]
+
+    private func schedule(calendar: Calendar) -> CourseScheduleResolver.Schedule {
+        if let prepared, prepared.calendar == calendar { return prepared }
+        let schedule = CourseScheduleResolver.Schedule(events, calendar: calendar)
+        prepared = schedule
+        days.removeAll(keepingCapacity: true)
+        return schedule
+    }
+
+    func events(on date: Date, calendar: Calendar = .current) -> [ICSEventItem] {
+        let schedule = schedule(calendar: calendar)
+        let day = calendar.startOfDay(for: date)
+        if let cached = days[day] { return cached }
+        let result = schedule.events(on: date)
+        if days.count >= 28 { days.removeAll(keepingCapacity: true) }
+        days[day] = result
+        return result
+    }
+
+    func nextEvent(after date: Date) -> ICSEventItem? {
+        schedule(calendar: .current).nextEvent(after: date)
+    }
     @Published private(set) var isLoading = false
     @Published private(set) var errorMessage: String?
 
@@ -103,11 +130,10 @@ final class CourseScheduleStore: ObservableObject {
 
             try Task.checkCancellation()
             guard generation == requestGeneration else { return }
-            events = SimpleICSParser.parseEvents(from: icsText)
-                .sorted {
-                    ($0.startDate ?? .distantFuture)
-                    < ($1.startDate ?? .distantFuture)
-                }
+            let parsed = try await SimpleICSParser.sortedEvents(from: icsText)
+            try Task.checkCancellation()
+            guard generation == requestGeneration else { return }
+            events = parsed
             hasLoaded = true
         } catch is CancellationError {
             // 页面切换造成的取消不应被显示为服务器故障。
@@ -122,29 +148,15 @@ final class CourseScheduleStore: ObservableObject {
 }
 
 private struct CalendarTimeLineView: View {
-    let events: [ICSEventItem]
+    let displayEvents: [ICSEventItem]
+    let resolvedDisplayDate: Date
     var minimumTimelineHeight: CGFloat = 0
-    var displayDate: Date? = nil
-    
+
     private let calendar = Calendar.current
     private let dayStartHour = 8
     private let dayEndHour = 20
     private let preferredHourHeight: CGFloat = 30
     private let minimumVisibleHourCount = 4
-    
-    private var resolvedDisplayDate: Date {
-        displayDate ?? Date()
-    }
-    
-    private var displayEvents: [ICSEventItem] {
-        CourseScheduleResolver.events(
-            on: resolvedDisplayDate,
-            from: events,
-            calendar: calendar
-        )
-            .prefix(8)
-            .map { $0 }
-    }
     
     var body: some View {
         GeometryReader { proxy in
@@ -364,7 +376,7 @@ private extension ICSEventItem {
 
 #Preview("课程表迷你日历 - 本地数据") {
     CalendarTimeLineView(
-        events: [
+        displayEvents: [
             ICSEventItem(
                 title: "大学英语 2",
                 startDate: Calendar.current.date(bySettingHour: 8, minute: 20, second: 0, of: Date()),
@@ -387,7 +399,7 @@ private extension ICSEventItem {
                 detail: ""
             )
         ],
-        displayDate: Date()
+        resolvedDisplayDate: Date()
     )
     .frame(width: 360, height: 180)
     .padding()

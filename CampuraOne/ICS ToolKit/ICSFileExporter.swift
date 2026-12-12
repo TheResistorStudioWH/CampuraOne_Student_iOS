@@ -12,7 +12,7 @@ import Foundation
 /// ICS 文件导出工具。
 ///
 /// 负责把 `.ics` 字符串写入临时文件，供 SwiftUI 的 `ShareLink` 或系统分享面板使用。
-enum ICSFileExporter {
+nonisolated enum ICSFileExporter {
     
     static func makeTemporaryICSFile(
         icsText: String,
@@ -22,10 +22,6 @@ enum ICSFileExporter {
         let fileURL = FileManager.default.temporaryDirectory
             .appendingPathComponent(safeFileName)
             .appendingPathExtension("ics")
-        
-        if FileManager.default.fileExists(atPath: fileURL.path) {
-            try FileManager.default.removeItem(at: fileURL)
-        }
         
         try icsText.write(
             to: fileURL,

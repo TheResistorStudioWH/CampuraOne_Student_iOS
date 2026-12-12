@@ -5,7 +5,7 @@ import CamapKit
 /// All three modes use the same MapKit camera/projection. An opaque canvas hides
 /// only the basemap in drawing mode, so changing modes never resets gestures/zoom.
 struct CampusMapDrawing: View {
-    let document: CamapDocument?
+    let drawing: CampusDrawingData?
     let frameID: String?
     let mode: CampusMapDisplayMode
     let selectedFeatureID: String?
@@ -19,41 +19,39 @@ struct CampusMapDrawing: View {
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        let nodes = Dictionary(uniqueKeysWithValues: (document?.nodes ?? []).map { ($0.id, $0) })
         Canvas { context, size in
             let bounds = CGRect(origin: .zero, size: size).insetBy(dx: -40, dy: -40)
             if mode == .drawing {
                 context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(uiColor: .systemBackground)))
             }
-            if mode != .original, let document, let frameID {
-                for edge in document.edges where edge.frameId == frameID {
-                    let points = edge.points.isEmpty
-                        ? [nodes[edge.from]?.position, nodes[edge.to]?.position].compactMap { $0 }
-                        : edge.points
-                    if let path = path(points, frameID: frameID, bounds: bounds) {
-                        context.stroke(path, with: .color(edge.closed ? .red.opacity(0.6) : .secondary.opacity(0.35)),
-                                       style: StrokeStyle(lineWidth: edge.covered ? 5 : 3, lineCap: .round))
+            if mode != .original, let drawing {
+                for road in drawing.roads {
+                    if let path = projectedPath(road.coordinates, bounds: bounds, project: locationPoint) {
+                        context.stroke(path, with: .color(road.closed ? .red.opacity(0.6) : .secondary.opacity(0.35)),
+                                       style: StrokeStyle(lineWidth: road.covered ? 5 : 3, lineCap: .round))
                     }
                 }
-                for feature in document.features where feature.frameId == frameID && feature.levelId == nil {
-                    guard let path = path(feature.geometry.points, frameID: frameID, bounds: bounds,
-                                          closed: isPolygon(feature.geometry)) else { continue }
+                for feature in drawing.outlines {
                     let selected = feature.id == selectedFeatureID
-                    let tint: Color = ["building", "merchant"].contains(feature.kind) ? .accentColor : .secondary
-                    switch feature.geometry {
-                    case .polygon:
-                        context.fill(path, with: .color(tint.opacity(selected ? 0.3 : colorScheme == .dark ? 0.18 : 0.1)))
-                        context.stroke(path, with: .color(tint.opacity(selected ? 0.95 : 0.55)), lineWidth: selected ? 2.5 : 1)
-                    case .line:
-                        context.stroke(path, with: .color(tint.opacity(0.7)), lineWidth: selected ? 3 : 1.5)
-                    case .point(let point):
-                        if let p = screenPoint(point, frameID) {
+                    if feature.point {
+                        if let coordinate = feature.coordinates.first, let p = locationPoint(coordinate),
+                           bounds.intersects(CGRect(origin: p, size: CGSize(width: 1, height: 1))) {
                             let rect = CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)
                             context.fill(Path(ellipseIn: rect), with: .color(selected ? .accentColor : .secondary))
                         }
+                        continue
+                    }
+                    guard let path = projectedPath(feature.coordinates, bounds: bounds, closed: feature.polygon,
+                                                   project: locationPoint) else { continue }
+                    let tint: Color = ["building", "merchant"].contains(feature.kind) ? .accentColor : .secondary
+                    if feature.polygon {
+                        context.fill(path, with: .color(tint.opacity(selected ? 0.3 : colorScheme == .dark ? 0.18 : 0.1)))
+                        context.stroke(path, with: .color(tint.opacity(selected ? 0.95 : 0.55)), lineWidth: selected ? 2.5 : 1)
+                    } else {
+                        context.stroke(path, with: .color(tint.opacity(0.7)), lineWidth: selected ? 3 : 1.5)
                     }
                 }
-                drawPlaceLabels(document: document, frameID: frameID, context: &context, bounds: bounds)
+                drawPlaceLabels(drawing, context: &context, bounds: bounds)
             }
             // Route presentation is data-driven; no route panel is introduced here.
             for overlay in plan?.overlays ?? [] where overlay.frameId == frameID {
@@ -74,7 +72,7 @@ struct CampusMapDrawing: View {
             drawRoute(plan?.route, dashed: false, context: &context, bounds: bounds)
             drawRoute(suggestion?.route, dashed: true, context: &context, bounds: bounds)
             if let route = plan?.route, let first = route.polyline.first, let last = route.polyline.last {
-                for (index, marker) in [(first, "起点", Color.blue), (last, plan?.destination?.name ?? "终点", Color.orange)].enumerated() {
+                for (index, marker) in [(first, String(localized: "起点"), Color.blue), (last, plan?.destination?.name ?? String(localized: "终点"), Color.orange)].enumerated() {
                     if isGuiding && index == 0 { continue }
                     let (local, title, color) = marker
                     if let point = screenPoint(local, route.frameId), bounds.contains(point) {
@@ -99,11 +97,10 @@ struct CampusMapDrawing: View {
             }
             for overlay in plan?.overlays ?? [] where overlay.frameId == frameID {
                 if let point = screenPoint(CampusMapGeometry.center(of: overlay.geometry.points), overlay.frameId), bounds.contains(point) {
-                    drawRouteLabel(overlay.kind == "closure" ? "道路封闭" : "通行提醒", tint: overlay.kind == "closure" ? .red : .orange, at: CGPoint(x: point.x, y: point.y - 18), context: &context)
+                    drawRouteLabel(overlay.kind == "closure" ? String(localized: "道路封闭") : String(localized: "通行提醒"), tint: overlay.kind == "closure" ? .red : .orange, at: CGPoint(x: point.x, y: point.y - 18), context: &context)
                 }
             }
-            if mode == .drawing, let location, let document,
-               document.frames.first(where: { $0.id == frameID })?.bindings["mapkit"] != nil,
+            if mode == .drawing, let location, drawing?.calibrated == true,
                let point = locationPoint(location.coordinate), bounds.contains(point) {
                 context.fill(Path(ellipseIn: CGRect(x: point.x - 6, y: point.y - 6, width: 12, height: 12)), with: .color(.blue))
             }
@@ -115,7 +112,7 @@ struct CampusMapDrawing: View {
         .accessibilityHidden(true)
     }
 
-    private func drawPlaceLabels(document: CamapDocument, frameID: String, context: inout GraphicsContext, bounds: CGRect) {
+    private func drawPlaceLabels(_ drawing: CampusDrawingData, context: inout GraphicsContext, bounds: CGRect) {
         var occupied: [CGRect] = []
         if let route = plan?.route {
             for point in [route.polyline.first, route.polyline.last].compactMap({ $0 }) {
@@ -129,16 +126,13 @@ struct CampusMapDrawing: View {
                 }
             }
         }
-        let generic = Set(["建筑", "楼梯", "门", "入口", "出入口"])
-        let features = document.features.filter {
-            $0.frameId == frameID && $0.levelId == nil && !$0.name.isEmpty && !generic.contains($0.name)
-        }.sorted {
-            let left = $0.id == selectedFeatureID ? 0 : $0.kind == "building" ? 1 : 2
-            let right = $1.id == selectedFeatureID ? 0 : $1.kind == "building" ? 1 : 2
-            return left == right ? $0.id < $1.id : left < right
+        var features = drawing.labels
+        if let selectedFeatureID, let index = features.firstIndex(where: { $0.id == selectedFeatureID }), index > 0 {
+            let selected = features.remove(at: index)
+            features.insert(selected, at: 0)
         }
         for feature in features {
-            guard let screen = screenPoint(CampusMapGeometry.center(of: feature.geometry.points), frameID), bounds.contains(screen) else { continue }
+            guard let screen = locationPoint(feature.center), bounds.contains(screen) else { continue }
             let point = CGPoint(x: screen.x, y: screen.y + 13)
             let text = context.resolve(Text(feature.name).font(.caption2.weight(feature.id == selectedFeatureID ? .bold : .medium))
                 .foregroundStyle(Color.primary))
@@ -161,17 +155,24 @@ struct CampusMapDrawing: View {
     }
 
     private func path(_ points: [Point], frameID: String, bounds: CGRect, closed: Bool = false) -> Path? {
-        let projected = points.compactMap { screenPoint($0, frameID) }
-        guard projected.count == points.count, let first = projected.first,
-              projected.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else { return nil }
-        let minX = projected.map(\.x).min()!, maxX = projected.map(\.x).max()!
-        let minY = projected.map(\.y).min()!, maxY = projected.map(\.y).max()!
-        guard bounds.intersects(CGRect(x: minX, y: minY, width: max(1, maxX - minX), height: max(1, maxY - minY))) else { return nil }
-        return Path { path in
-            path.move(to: first)
-            for point in projected.dropFirst() { path.addLine(to: point) }
-            if closed { path.closeSubpath() }
+        projectedPath(points, bounds: bounds, closed: closed) { screenPoint($0, frameID) }
+    }
+
+    private func projectedPath<P>(_ points: [P], bounds: CGRect, closed: Bool = false,
+                                  project: (P) -> CGPoint?) -> Path? {
+        guard let start = points.first, let first = project(start), first.x.isFinite, first.y.isFinite else { return nil }
+        var minX = first.x, maxX = first.x, minY = first.y, maxY = first.y
+        var path = Path()
+        path.move(to: first)
+        for point in points.dropFirst() {
+            guard let p = project(point), p.x.isFinite, p.y.isFinite else { return nil }
+            minX = min(minX, p.x); maxX = max(maxX, p.x)
+            minY = min(minY, p.y); maxY = max(maxY, p.y)
+            path.addLine(to: p)
         }
+        guard bounds.intersects(CGRect(x: minX, y: minY, width: max(1, maxX - minX), height: max(1, maxY - minY))) else { return nil }
+        if closed { path.closeSubpath() }
+        return path
     }
 
     private func isPolygon(_ geometry: Geometry) -> Bool {

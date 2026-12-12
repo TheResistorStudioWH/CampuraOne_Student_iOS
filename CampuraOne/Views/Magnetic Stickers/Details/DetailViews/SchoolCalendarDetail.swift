@@ -10,7 +10,7 @@ import SwiftData
 
 struct SchoolCalendarDetail: DashboardDetailContent {
     static let tileDescriptor = DashboardTileDescriptor(
-        id: "schoolCalendar", title: "校历", systemImage: "calendar"
+        id: "schoolCalendar", title: String(localized: "校历"), systemImage: "calendar"
     )
 
     var body: some View {

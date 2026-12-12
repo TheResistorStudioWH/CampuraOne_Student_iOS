@@ -6,10 +6,10 @@ enum WatchCalendarMode: String, CaseIterable, Identifiable {
     var id: Self { self }
     var title: String {
         switch self {
-        case .list: "列表"
-        case .day: "日"
-        case .week: "周总览"
-        case .month: "月"
+        case .list: String(localized: "列表")
+        case .day: String(localized: "日")
+        case .week: String(localized: "周总览")
+        case .month: String(localized: "月")
         }
     }
     var symbol: String {
@@ -43,7 +43,7 @@ struct WatchCalendarView: View {
     var body: some View {
         Group {
             if entries.isEmpty && model.isLoading {
-                ProgressView("正在更新\(kind.title)")
+                ProgressView("正在更新\(String(describing: kind.title))")
             } else if entries.isEmpty, let error = model.errorMessage {
                 ScrollView {
                     VStack(spacing: 12) {
@@ -135,11 +135,11 @@ struct WatchCalendarView: View {
         HStack(spacing: 4) {
             Image(systemName: "chevron.left")
                 .beButton { move(component, by: -1) }
-                .accessibilityLabel(component == .month ? "上个月" : component == .weekOfYear ? "上一周" : "前一天")
+                .accessibilityLabel(component == .month ? String(localized: "上个月") : component == .weekOfYear ? String(localized: "上一周") : String(localized: "前一天"))
             Spacer(minLength: 0)
             VStack(spacing: 2) {
                 if component == .day {
-                    Text(WatchDateText.string(selectedDate, "M月d日"))
+                    Text(WatchDateText.string(selectedDate, "MMMd"))
                         .font(.caption2).foregroundStyle(.red)
                 }
                 Text(headerTitle(component))
@@ -149,21 +149,21 @@ struct WatchCalendarView: View {
             }
             .beButton { showDatePicker = true }
             .buttonStyle(.plain)
-            .accessibilityLabel("选择日期，\(WatchDateText.string(selectedDate, "yyyy年M月d日"))")
+            .accessibilityLabel("选择日期，\(String(describing: WatchDateText.string(selectedDate, "yMMMd")))")
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
                 .beButton { move(component, by: 1) }
-                .accessibilityLabel(component == .month ? "下个月" : component == .weekOfYear ? "下一周" : "后一天")
+                .accessibilityLabel(component == .month ? String(localized: "下个月") : component == .weekOfYear ? String(localized: "下一周") : String(localized: "后一天"))
         }
         .buttonStyle(.borderless)
         .padding(.horizontal, 4)
     }
 
     private func headerTitle(_ component: Calendar.Component) -> String {
-        if component == .month { return WatchDateText.string(selectedDate, "yyyy年M月") }
+        if component == .month { return WatchDateText.string(selectedDate, "yMMMM") }
         if component == .weekOfYear {
             let days = WatchCalendarData.week(containing: selectedDate)
-            return "\(WatchDateText.string(days[0], "M/d")) – \(WatchDateText.string(days[6], "M/d"))"
+            return "\(WatchDateText.string(days[0], "Md")) – \(WatchDateText.string(days[6], "Md"))"
         }
         return WatchDateText.string(selectedDate, "EEEE")
     }
@@ -203,7 +203,7 @@ struct WatchCalendarView: View {
                 }
                 .disabled(model.isLoading)
                 if let updated = store.updatedAt[kind] {
-                    Text("更新于 \(WatchDateText.string(updated, "M/d HH:mm"))")
+                    Text("更新于 \(String(describing: WatchDateText.string(updated, "Mdjmm")))")
                         .font(.caption2).foregroundStyle(.secondary)
                 }
             }
@@ -216,12 +216,12 @@ struct WatchCalendarView: View {
     }
 
     private var statusText: String? {
-        if model.isLoading { return "正在更新" }
+        if model.isLoading { return String(localized: "正在更新") }
         guard model.errorMessage != nil else { return nil }
         if let updated = store.updatedAt[kind] {
-            return "暂未更新 · \(WatchDateText.string(updated, "M/d HH:mm"))"
+            return String(localized: "暂未更新 · \(String(describing: WatchDateText.string(updated, "Mdjmm")))")
         }
-        return "暂未更新"
+        return String(localized: "暂未更新")
     }
 
     @ViewBuilder private var status: some View {
@@ -230,18 +230,18 @@ struct WatchCalendarView: View {
 }
 
 enum WatchDateText {
-    static func string(_ date: Date, _ format: String) -> String {
+    static func string(_ date: Date, _ template: String) -> String {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = format
+        formatter.locale = .autoupdatingCurrent
+        formatter.setLocalizedDateFormatFromTemplate(template)
         return formatter.string(from: date)
     }
-    static func time(_ date: Date) -> String { string(date, "HH:mm") }
+    static func time(_ date: Date) -> String { string(date, "jmm") }
     static func range(_ event: WatchCalendarEntry) -> String {
         if event.isAllDay {
             let lastDay = max(event.start, event.end.addingTimeInterval(-1))
-            if Calendar.current.isDate(event.start, inSameDayAs: lastDay) { return string(event.start, "M月d日") + " · 全天" }
-            return "\(string(event.start, "M月d日")) – \(string(lastDay, "M月d日")) · 全天"
+            if Calendar.current.isDate(event.start, inSameDayAs: lastDay) { return string(event.start, "MMMd") + String(localized: " · 全天") }
+            return String(localized: "\(String(describing: string(event.start, "MMMd"))) – \(String(describing: string(lastDay, "MMMd"))) · 全天")
         }
         return "\(time(event.start))–\(time(event.end))"
     }
@@ -256,7 +256,7 @@ struct WatchEventDetail: View {
                 RoundedRectangle(cornerRadius: 2).fill(tint).frame(width: 28, height: 4)
                 Text(event.title).font(.title3.bold()).fixedSize(horizontal: false, vertical: true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(WatchDateText.string(event.start, "yyyy年M月d日 EEEE"))
+                    Text(WatchDateText.string(event.start, "yMMMEd"))
                     Text(WatchDateText.range(event)).foregroundStyle(.secondary)
                 }.font(.footnote)
                 if let location = event.location, !location.isEmpty {

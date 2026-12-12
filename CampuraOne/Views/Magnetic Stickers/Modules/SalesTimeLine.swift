@@ -27,9 +27,9 @@ enum SalesTimelineMode: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
             case .hot:
-                return "热榜"
+                return String(localized: "热榜")
             case .random:
-                return "随机"
+                return String(localized: "随机")
         }
     }
     
@@ -96,7 +96,7 @@ struct SalesTimelineTile: View {
                         }
                     }
                     .accessibilityLabel(option.title)
-                    .accessibilityHint(mode == option ? "再次点击可刷新当前榜单" : "切换到\(option.title)")
+                    .accessibilityHint(mode == option ? String(localized: "再次点击可刷新当前榜单") : String(localized: "切换到\(String(describing: option.title))"))
             }
         }
     }
@@ -202,7 +202,8 @@ struct SalesTimeLineModule: View {
     }
     
     private var compactContent: some View {
-        VStack(alignment: .leading, spacing: 7) {
+        let displayedEvents = displayedEvents
+        return VStack(alignment: .leading, spacing: 7) {
             ForEachWithIndex(Array(displayedEvents.prefix(3)), id: \.saleID) { index, event in
                 SalesTimelineCompactRow(
                     event: event,
@@ -213,7 +214,7 @@ struct SalesTimeLineModule: View {
             Spacer()
             
             if displayedEvents.count > 3 {
-                Text("还有 \(displayedEvents.count - 3) 项促销，查看更多…")
+                Text("还有 \(String(describing: displayedEvents.count - 3)) 项促销，查看更多…")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .trailing)
@@ -308,7 +309,7 @@ private struct SalesTimelineCompactRow: View {
            salesLabel()
             
             VStack(alignment: .leading, spacing: 2.5) {
-                Text(event.saleRule ?? "促销活动")
+                Text(event.saleRule ?? String(localized: "促销活动"))
                     .font(.system(size: 15, weight: .medium))
                     .lineLimit(1)
                 
@@ -389,16 +390,16 @@ private struct SalesTimelineCompactRow: View {
 private extension SaleEvent {
     var remainingText: String {
         guard let endTime else {
-            return "长期有效"
+            return String(localized: "长期有效")
         }
         
         let remaining = endTime.timeIntervalSinceNow
         guard remaining > 0 else {
-            return "已结束"
+            return String(localized: "已结束")
         }
         
         let day = Int(ceil(remaining / 86_400))
-        return day <= 1 ? "即将结束" : "剩余 \(day) 天"
+        return day <= 1 ? String(localized: "即将结束") : String(localized: "剩余 \(String(describing: day)) 天")
     }
     
     var remainingColor: Color {

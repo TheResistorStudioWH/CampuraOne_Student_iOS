@@ -22,7 +22,7 @@ struct WatchConfiguration: Sendable {
 enum WatchCalendarKind: String, CaseIterable, Codable, Identifiable, Sendable {
     case courses, school
     var id: Self { self }
-    var title: String { self == .courses ? "课表" : "校历" }
+    var title: String { self == .courses ? String(localized: "课表") : String(localized: "校历") }
     var symbol: String { self == .courses ? "calendar.badge.clock" : "calendar" }
 }
 
@@ -45,11 +45,11 @@ enum WatchServiceError: LocalizedError {
     case connection, authentication, unavailable, invalidData, configuration
     var errorDescription: String? {
         switch self {
-        case .connection: "暂时无法连接，请稍后重试"
-        case .authentication: "暂时无法获取账户信息，请重试"
-        case .unavailable: "暂时无法获取安排，请稍后重试"
-        case .invalidData: "无法读取返回的日程，请重试"
-        case .configuration: "手表尚未配置学校服务器和专用账号，请联系学校信息中心。"
+        case .connection: String(localized: "暂时无法连接，请稍后重试")
+        case .authentication: String(localized: "暂时无法获取账户信息，请重试")
+        case .unavailable: String(localized: "暂时无法获取安排，请稍后重试")
+        case .invalidData: String(localized: "无法读取返回的日程，请重试")
+        case .configuration: String(localized: "手表尚未配置学校服务器和专用账号，请联系学校信息中心。")
         }
     }
 }

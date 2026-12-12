@@ -22,7 +22,7 @@ struct AIModelSettingsView: View {
 
             ForEach(AIFunction.allCases) { feature in
                 Section {
-                    Picker("模型", selection: option(feature, \.source)) {
+                    Picker(String(localized: "模型"), selection: option(feature, \.source)) {
                         Text("Qwen · 通义千问").tag(AIModelSource.qwen)
                         Text("自定义 API").tag(AIModelSource.custom)
                     }
@@ -54,7 +54,7 @@ struct AIModelSettingsView: View {
                     Label(feature.title, systemImage: feature.symbol)
                 } footer: {
                     Text(options(for: feature).source == .custom
-                         ? "自定义 API 暂未启用。API Key 暂不保存或发送，离开页面后清空。"
+                         ? String(localized: "自定义 API 暂未启用。API Key 暂不保存或发送，离开页面后清空。")
                          : feature.description)
                 }
             }
@@ -93,9 +93,9 @@ private enum AIFunction: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .routeRecommendation: return "路线推荐"
-        case .routePlanning: return "路线规划"
-        case .announcementSummary: return "通知摘要"
+        case .routeRecommendation: return String(localized: "路线推荐")
+        case .routePlanning: return String(localized: "路线规划")
+        case .announcementSummary: return String(localized: "通知摘要")
         }
     }
     var symbol: String {
@@ -107,9 +107,9 @@ private enum AIFunction: String, CaseIterable, Identifiable {
     }
     var description: String {
         switch self {
-        case .routeRecommendation: return "结合日程与偏好，推荐合适的目的地和途经点。"
-        case .routePlanning: return "结合校园地图与通知，辅助安排路线。"
-        case .announcementSummary: return "提炼通知中的重点事项。"
+        case .routeRecommendation: return String(localized: "结合日程与偏好，推荐合适的目的地和途经点。")
+        case .routePlanning: return String(localized: "结合校园地图与通知，辅助安排路线。")
+        case .announcementSummary: return String(localized: "提炼通知中的重点事项。")
         }
     }
 }
@@ -125,7 +125,7 @@ private struct AIModelOptions: Codable {
     // API keys intentionally never enter this persisted value.
 }
 
-#Preview("AI 模型设置") {
+#Preview(String(localized: "AI 模型设置")) {
     NavigationStack {
         AIModelSettingsView(userID: 0)
     }

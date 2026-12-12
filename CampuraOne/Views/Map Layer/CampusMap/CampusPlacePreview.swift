@@ -14,10 +14,10 @@ extension Feature {
 
     var campusKindTitle: String {
         switch kind {
-        case "merchant": return "商户"
-        case "gate", "door": return "出入口"
-        case "building": return "校园建筑"
-        default: return "校园地点"
+        case "merchant": return String(localized: "商户")
+        case "gate", "door": return String(localized: "出入口")
+        case "building": return String(localized: "校园建筑")
+        default: return String(localized: "校园地点")
         }
     }
 
@@ -33,15 +33,15 @@ struct CampusPlaceHeader: View {
     private var place: Feature? { map.snapshot?.document.features.first { $0.id == placeID } }
 
     var body: some View {
-        PreviewPanelHeader(title: place?.campusDisplayName ?? "校园地点", subtitle: subtitle,
+        PreviewPanelHeader(title: place?.campusDisplayName ?? String(localized: "校园地点"), subtitle: subtitle,
                            showBack: browser.pages.count > 1, onBack: browser.back, onClose: onClose) {
             if let place {
                 HStack(spacing: 10) {
-                    MapPanelAction(title: "路线", symbol: "arrow.triangle.turn.up.right.diamond.fill", prominent: true) {
+                    MapPanelAction(title: String(localized: "路线"), symbol: "arrow.triangle.turn.up.right.diamond.fill", prominent: true) {
                         openRoute(.place(id: place.id, name: place.campusDisplayName, frameID: place.frameId))
                     }
                     .accessibilityIdentifier("campus.place.route")
-                    MapPanelIconButton(title: "在地图上查看地点", symbol: "scope", tint: .accentColor) {
+                    MapPanelIconButton(title: String(localized: "在地图上查看地点"), symbol: "scope", tint: .accentColor) {
                         map.focus(on: [place.id])
                     }
                     .accessibilityIdentifier("campus.place.focus")
@@ -53,8 +53,8 @@ struct CampusPlaceHeader: View {
     private var subtitle: String? {
         guard let place else { return nil }
         let count = map.merchants.filter { $0.placeID == place.id || $0.mapLocation.buildingId == place.id }.count
-        if place.campusDisplayName == place.campusKindTitle { return count > 0 ? "\(count) 家商户" : nil }
-        return count > 0 ? "\(place.campusKindTitle) · \(count) 家商户" : place.campusKindTitle
+        if place.campusDisplayName == place.campusKindTitle { return count > 0 ? String(localized: "\(String(describing: count)) 家商户") : nil }
+        return count > 0 ? String(localized: "\(String(describing: place.campusKindTitle)) · \(String(describing: count)) 家商户") : place.campusKindTitle
     }
 }
 
@@ -90,9 +90,9 @@ struct CampusPlaceContent: View {
     }
 
     private var merchantListTitle: String {
-        if place?.kind == "merchant" { return "商家资料" }
-        if let floor = levels.first(where: { $0.id == page.placeLevelID }) { return "\(floor.label) 商家" }
-        return "楼内商家"
+        if place?.kind == "merchant" { return String(localized: "商家资料") }
+        if let floor = levels.first(where: { $0.id == page.placeLevelID }) { return String(localized: "\(String(describing: floor.label)) 商家") }
+        return String(localized: "楼内商家")
     }
 
     var body: some View {
@@ -105,12 +105,12 @@ struct CampusPlaceContent: View {
                             Text(merchantListTitle).font(.headline)
                                 .accessibilityAddTraits(.isHeader)
                             Spacer()
-                            Text("\(filteredMerchants.count) 家").font(.subheadline).foregroundStyle(.secondary)
+                            Text("\(String(describing: filteredMerchants.count)) 家").font(.subheadline).foregroundStyle(.secondary)
                         }.id("merchants")
-                        if merchants.count > 6 { MapPanelSearchField(prompt: "查找这里的商家", text: $page.placeQuery).id("merchant-search") }
+                        if merchants.count > 6 { MapPanelSearchField(prompt: String(localized: "查找这里的商家"), text: $page.placeQuery).id("merchant-search") }
                         if levels.count > 1 { floorPicker.id("floors") }
                         if filteredMerchants.isEmpty {
-                            MapPanelMessage(title: "没有找到匹配商家", message: "试试其他名称或楼层。", symbol: "magnifyingglass")
+                            MapPanelMessage(title: String(localized: "没有找到匹配商家"), message: String(localized: "试试其他名称或楼层。"), symbol: "magnifyingglass")
                                 .id("merchant-empty")
                         }
                         ForEach(filteredMerchants) { entry in
@@ -121,15 +121,15 @@ struct CampusPlaceContent: View {
                     } else if map.isLoading {
                         ProgressView("正在读取商家资料…").frame(maxWidth: .infinity, minHeight: 80)
                     } else if let error = map.merchantError {
-                        MapPanelMessage(title: "商家资料暂不可用", message: error, symbol: "wifi.exclamationmark", tint: .orange)
-                        MapPanelAction(title: "重新读取", symbol: "arrow.clockwise") { Task { await map.reload() } }
+                        MapPanelMessage(title: String(localized: "商家资料暂不可用"), message: error, symbol: "wifi.exclamationmark", tint: .orange)
+                        MapPanelAction(title: String(localized: "重新读取"), symbol: "arrow.clockwise") { Task { await map.reload() } }
                     }
                     Label("请以现场出入口和学校最新通行安排为准。", systemImage: "info.circle")
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         .id("place-note")
                 } else {
-                    MapPanelMessage(title: "地点已更新", message: "刷新校园地图后，可以重新选择这个地点。", symbol: "map")
-                    MapPanelAction(title: "刷新地图", symbol: "arrow.clockwise") { Task { await map.reload() } }
+                    MapPanelMessage(title: String(localized: "地点已更新"), message: String(localized: "刷新校园地图后，可以重新选择这个地点。"), symbol: "map")
+                    MapPanelAction(title: String(localized: "刷新地图"), symbol: "arrow.clockwise") { Task { await map.reload() } }
                 }
             }
             .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 32)
@@ -155,7 +155,7 @@ struct CampusPlaceContent: View {
                     .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 13))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(place.kind == "building" && place.levels?.isEmpty == false ? "楼层" : place.campusKindTitle)
+                    Text(place.kind == "building" && place.levels?.isEmpty == false ? String(localized: "楼层") : place.campusKindTitle)
                         .font(.subheadline.weight(.semibold))
                     if let buildingID = place.buildingId,
                        let building = map.snapshot?.document.features.first(where: { $0.id == buildingID }) {
@@ -183,7 +183,7 @@ struct CampusPlaceContent: View {
     private var floorPicker: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
-                floorButton("全部楼层", id: nil)
+                floorButton(String(localized: "全部楼层"), id: nil)
                 ForEach(levels, id: \.id) { floor in floorButton(floor.label, id: floor.id) }
             }
         }.scrollIndicators(.hidden)
@@ -248,13 +248,14 @@ struct CampusMerchantMarkers: View {
     var body: some View {
         GeometryReader { geometry in
             let bounds = CGRect(origin: .zero, size: geometry.size).insetBy(dx: -30, dy: -30)
+            let byID = Dictionary(uniqueKeysWithValues: markers.map { ($0.id, $0) })
             let projected = markers.compactMap { marker -> CampusMarkerLayout.Item? in
                 guard let point = screenPoint(marker.point, marker.frameID), bounds.contains(point) else { return nil }
                 return .init(id: marker.id, point: point)
             }
             let clusters = CampusMarkerLayout.clusters(projected, separation: typeSize.isAccessibilitySize ? 78 : 64)
             ForEach(clusters) { cluster in
-                let members = markers.filter { marker in cluster.items.contains { $0.id == marker.id } }
+                let members = cluster.items.compactMap { byID[$0.id] }
                 let selected = members.contains { $0.id == selectedID }
                 let labelFits = selected || !clusters.contains { other in
                     other.id != cluster.id && abs(other.center.x - cluster.center.x) < 120 && abs(other.center.y - cluster.center.y) < 58
@@ -264,7 +265,7 @@ struct CampusMerchantMarkers: View {
                         markerLabel(members, selected: selected, showTitle: labelFits)
                             .beButton { ContentBrowserStore.shared.open(first.reference) }
                             .buttonStyle(.plain)
-                            .accessibilityLabel("查看商户：\(first.title)")
+                            .accessibilityLabel("查看商户：\(String(describing: first.title))")
                             .accessibilityIdentifier("campus.merchant.\(first.id)")
                     } else {
                         Menu {
@@ -276,7 +277,7 @@ struct CampusMerchantMarkers: View {
                                     .beButton { ContentBrowserStore.shared.open(member.reference) }
                             }
                         } label: { markerLabel(members, selected: selected, showTitle: labelFits) }
-                        .accessibilityLabel("附近 \(members.reduce(0) { $0 + $1.count }) 家商户")
+                        .accessibilityLabel("附近 \(String(describing: members.reduce(0) { $0 + $1.count })) 家商户")
                         .accessibilityHint("选择一栋建筑查看商家，或放大这片区域")
                         .accessibilityIdentifier("campus.merchant.cluster.\(cluster.id)")
                     }
@@ -305,7 +306,7 @@ struct CampusMerchantMarkers: View {
             .overlay { Capsule().strokeBorder(Color.primary.opacity(0.12), lineWidth: 1) }
             .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
             if showTitle {
-                Text(members.count == 1 ? (members.first?.title ?? "") : "附近商户")
+                Text(members.count == 1 ? (members.first?.title ?? "") : String(localized: "附近商户"))
                     .font(.caption2.weight(.semibold)).lineLimit(1)
                     .frame(maxWidth: 120)
                     .padding(.horizontal, 6).padding(.vertical, 3)

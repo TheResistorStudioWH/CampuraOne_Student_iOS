@@ -28,6 +28,7 @@ final class MapLocationManager: NSObject, ObservableObject {
     
     private let manager = CLLocationManager()
     private var wantsHeading = false
+    private var wantsLocation = false
     
     override init() {
         authorizationStatus = manager.authorizationStatus
@@ -56,9 +57,10 @@ final class MapLocationManager: NSObject, ObservableObject {
         #if DEBUG
         if PreviewAPI.isEnabled { return }
         #endif
+        wantsLocation = true
         if isAuthorized {
             guard CLLocationManager.locationServicesEnabled() else {
-                locationError = "系统定位服务未开启"
+                locationError = String(localized: "系统定位服务未开启")
                 return
             }
             
@@ -70,11 +72,11 @@ final class MapLocationManager: NSObject, ObservableObject {
         case .authorizedWhenInUse, .authorizedAlways:
             startUpdatingLocation()
         case .restricted:
-            locationError = "当前设备限制了定位服务"
+            locationError = String(localized: "当前设备限制了定位服务")
         case .denied:
-            locationError = "定位权限已关闭，请前往系统设置开启"
+            locationError = String(localized: "定位权限已关闭，请前往系统设置开启")
         @unknown default:
-            locationError = "无法确认当前定位权限"
+            locationError = String(localized: "无法确认当前定位权限")
         }
     }
     
@@ -82,11 +84,10 @@ final class MapLocationManager: NSObject, ObservableObject {
         #if DEBUG
         if PreviewAPI.isEnabled { return }
         #endif
-        guard isAuthorized else {
-            return
-        }
-        
-        locationError = nil
+        // Core Location reports the initial authorization even on the hidden tab.
+        guard wantsLocation, isAuthorized else { return }
+
+        if locationError != nil { locationError = nil }
         manager.startUpdatingLocation()
         if wantsHeading, CLLocationManager.headingAvailable() {
             manager.startUpdatingHeading()
@@ -117,6 +118,7 @@ final class MapLocationManager: NSObject, ObservableObject {
     }
     
     func stopUpdatingLocation() {
+        wantsLocation = false
         manager.stopUpdatingLocation()
         manager.stopUpdatingHeading()
         heading = nil
@@ -139,13 +141,13 @@ extension MapLocationManager: CLLocationManagerDelegate {
             case .authorizedWhenInUse, .authorizedAlways:
                 startUpdatingLocation()
             case .denied:
-                locationError = "定位权限已关闭，请前往系统设置开启"
+                locationError = String(localized: "定位权限已关闭，请前往系统设置开启")
             case .restricted:
-                locationError = "当前设备限制了定位服务"
+                locationError = String(localized: "当前设备限制了定位服务")
             case .notDetermined:
                 break
             @unknown default:
-                locationError = "无法确认当前定位权限"
+                locationError = String(localized: "无法确认当前定位权限")
             }
         }
     }
@@ -160,9 +162,12 @@ extension MapLocationManager: CLLocationManagerDelegate {
         }
         
         Task { @MainActor in
+            guard wantsLocation else { return }
             location = newestLocation
-            accuracyAuthorization = manager.accuracyAuthorization
-            locationError = nil
+            if accuracyAuthorization != manager.accuracyAuthorization {
+                accuracyAuthorization = manager.accuracyAuthorization
+            }
+            if locationError != nil { locationError = nil }
         }
     }
     
@@ -268,7 +273,7 @@ struct MapView: View {
                 }.allowsHitTesting(true)
             }
             SearchBar()
-                .readSize { searchBarHeight = $0.height }
+                .readSize { if searchBarHeight != $0.height { searchBarHeight = $0.height } }
                 .accessibilityHidden(isToolDrawExpand)
         }
         // Resolve the trigger's bounds here so the drawer floats above all map
@@ -595,10 +600,10 @@ struct MapView: View {
         let accuracy = max(location.horizontalAccuracy, 0)
         
         if accuracy < 10 {
-            return "定位精度约 ±\(Int(accuracy.rounded())) 米"
+            return String(localized: "定位精度约 ±\(String(describing: Int(accuracy.rounded()))) 米")
         }
         
-        return "定位精度约 ±\(Int(accuracy.rounded())) 米"
+        return String(localized: "定位精度约 ±\(String(describing: Int(accuracy.rounded()))) 米")
     }
 }
 

@@ -12,7 +12,7 @@ struct HomeWeatherSnapshot {
     var isDemo: Bool
 
     static let demo = HomeWeatherSnapshot(
-        city: "武汉市", district: "江夏区", temperatureCelsius: 24,
+        city: String(localized: "武汉市"), district: String(localized: "江夏区"), temperatureCelsius: 24,
         condition: .rain, isNight: false, isDemo: true
     )
 
@@ -59,9 +59,9 @@ struct HomeWeatherBadge: View {
             showsLocation.toggle()
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(showsLocation ? "地区，\(snapshot.locationText)" : "\(snapshot.temperatureText)，\(snapshot.condition.title)")
-        .accessibilityValue(snapshot.isDemo ? "非实时定位或天气" : "")
-        .accessibilityHint(showsLocation ? "轻点切换天气" : "轻点切换地区")
+        .accessibilityLabel(showsLocation ? String(localized: "地区，\(String(describing: snapshot.locationText))") : "\(snapshot.temperatureText)，\(snapshot.condition.title)")
+        .accessibilityValue(snapshot.isDemo ? String(localized: "非实时定位或天气") : "")
+        .accessibilityHint(showsLocation ? String(localized: "轻点切换天气") : String(localized: "轻点切换地区"))
         .task {
             guard isPresentationActive else { return }
             showsLocation = true

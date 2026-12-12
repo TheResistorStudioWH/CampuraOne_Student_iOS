@@ -14,7 +14,14 @@ import Foundation
 /// 第一版只解析 Campura One 当前需要的 VEVENT 字段：
 /// UID / SUMMARY / DESCRIPTION / LOCATION / DTSTART / DTEND / RRULE。
 /// 目标不是完整覆盖 RFC 5545，而是先稳定支撑课程表、校历和 Demo 页面。
-enum SimpleICSParser {
+nonisolated enum SimpleICSParser {
+    @concurrent static func sortedEvents(from text: String) async throws -> [ICSEventItem] {
+        try Task.checkCancellation()
+        return parseEvents(from: text).sorted {
+            ($0.startDate ?? .distantFuture) < ($1.startDate ?? .distantFuture)
+        }
+    }
+
     
     static func parseEvents(from icsText: String) -> [ICSEventItem] {
         let unfoldedLines = unfoldLines(from: icsText)
@@ -194,7 +201,7 @@ enum SimpleICSParser {
     }()
 }
 
-private struct ICSProperty {
+nonisolated private struct ICSProperty {
     let name: String
     let parameters: [String: String]
     let value: String

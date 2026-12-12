@@ -75,7 +75,7 @@ struct CampusMapSurface: View {
                     cameraRevision &+= 1
                 }
                 .overlay {
-                    CampusMapDrawing(document: map.snapshot?.document, frameID: map.selectedFrameID,
+                    CampusMapDrawing(drawing: map.drawing, frameID: map.selectedFrameID,
                                      mode: map.displayMode, selectedFeatureID: selectedFeatureID,
                                      plan: renderedPlan, suggestion: renderedPlan == nil ? nil : navigation.preview,
                                      location: location, isGuiding: navigation.isGuiding,
@@ -86,9 +86,10 @@ struct CampusMapSurface: View {
                 }
                 .overlay {
                     if routePreview.isSelectingOrigin, map.displayMode != .original || !isUncalibrated {
+                        let options = Set(routePreview.originOptions.map(\.id))
                         Canvas { context, _ in
                             for node in map.snapshot?.document.nodes ?? [] where node.frameId == map.selectedFrameID {
-                                guard routePreview.originOptions.contains(where: { $0.id == node.id }),
+                                guard options.contains(node.id),
                                       let coordinate = coordinate(node.position, frameID: node.frameId),
                                       let point = proxy.convert(coordinate, to: .local) else { continue }
                                 let rect = CGRect(x: point.x - 5, y: point.y - 5, width: 10, height: 10)
@@ -232,7 +233,6 @@ struct CampusMapSurface: View {
         .onChange(of: navigation.plan?.planID) { _, _ in
             if let routeFrame = navigation.plan?.route?.frameId { map.selectedFrameID = routeFrame }
         }
-        .onChange(of: location) { _, location in routePreview.updateLocation(location) }
     }
 
     @ViewBuilder private func guidanceArrow(proxy: MapProxy) -> some View {

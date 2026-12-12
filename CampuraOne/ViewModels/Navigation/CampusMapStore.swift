@@ -17,13 +17,19 @@ final class CampusMapStore: ObservableObject {
 
     @Published private(set) var focusRequest: FocusRequest?
     @Published private(set) var snapshot: CampusMapSnapshot?
-    @Published private(set) var merchants: [CampusMerchantBindings.Entry] = []
+    @Published private(set) var merchants: [CampusMerchantBindings.Entry] = [] {
+        didSet { merchantMarkers = makeMerchantMarkers() }
+    }
+    private(set) var merchantMarkers: [MerchantMarker] = []
+    private(set) var drawing: CampusDrawingData?
     @Published private(set) var merchantError: String?
     @Published private(set) var isLoading = false
     @Published private(set) var errorMessage: String?
     @Published private(set) var revision = UUID()
     @Published var displayMode: CampusMapDisplayMode = .blended
-    @Published var selectedFrameID: String?
+    @Published var selectedFrameID: String? {
+        didSet { rebuildDrawing() }
+    }
     @Published private(set) var placements: [String: TemporaryCampusPlacement] = [:]
     private var userID: Int?
     private var generation = UUID()
@@ -60,8 +66,8 @@ final class CampusMapStore: ObservableObject {
 
     /// Indoor shops share their building's entry marker, so several floors do
     /// not become an overlapping wall of names on the outdoor campus map.
-    var merchantMarkers: [MerchantMarker] {
-        guard let document = snapshot?.document else { return [] }
+    private func makeMerchantMarkers() -> [MerchantMarker] {
+        guard !merchants.isEmpty, let document = snapshot?.document else { return [] }
         let features = Dictionary(uniqueKeysWithValues: document.features.map { ($0.id, $0) })
         let groups = Dictionary(grouping: merchants) { $0.mapLocation.buildingId ?? $0.placeID }
         return groups.keys.sorted().compactMap { id in
@@ -69,7 +75,7 @@ final class CampusMapStore: ObservableObject {
                   let feature = features[id] ?? features[first.placeID],
                   let reference = first.reference else { return nil }
             let isGroup = entries.count > 1
-            let title = isGroup ? (feature.name == "建筑" ? "\(entries.count)家商户" : feature.name)
+            let title = isGroup ? (feature.name == "建筑" ? String(localized: "\(String(describing: entries.count))家商户") : feature.name)
                 : (features[first.placeID]?.name ?? feature.name)
             return MerchantMarker(id: id, title: title, frameID: feature.frameId,
                 point: CampusMapGeometry.center(of: feature.geometry.points),
@@ -104,7 +110,23 @@ final class CampusMapStore: ObservableObject {
 
     func setPlacement(_ placement: TemporaryCampusPlacement, frameID: String) {
         guard snapshot?.document.frames.first(where: { $0.id == frameID })?.bindings["mapkit"] == nil else { return }
+        guard placements[frameID] != placement else { return }
         placements[frameID] = placement
+        if frameID == selectedFrameID { rebuildDrawing() }
+    }
+
+    private func rebuildDrawing() {
+        guard let document = snapshot?.document,
+              let frame = document.frames.first(where: { $0.id == selectedFrameID }) else {
+            drawing = nil
+            return
+        }
+        drawing = CampusDrawingData(document: document, frame: frame, placement: placements[frame.id])
+    }
+
+    @concurrent private static func validate(_ document: CamapDocument) async throws {
+        try Task.checkCancellation()
+        try Camap.validate(document)
     }
 
     func loadIfNeeded() async {
@@ -130,7 +152,9 @@ final class CampusMapStore: ObservableObject {
             case .unchanged:
                 guard snapshot?.schoolID == schoolID else { throw APIClientError.invalidResponse }
             case .document(let new):
-                try Camap.validate(new.document)
+                try await Self.validate(new.document)
+                try Task.checkCancellation()
+                guard ticket == generation else { return }
                 let changed = snapshot?.document != new.document || snapshot?.hash != new.hash
                 snapshot = new
                 if changed {
@@ -146,7 +170,7 @@ final class CampusMapStore: ObservableObject {
                     try Task.checkCancellation()
                     guard ticket == generation, let snapshot else { return }
                     guard catalog.matches(snapshot) else {
-                        throw APIClientError.invalidPayload("商户与地图版本不一致，请刷新地图")
+                        throw APIClientError.invalidPayload(String(localized: "商户与地图版本不一致，请刷新地图"))
                     }
                     merchants = catalog.validatedEntries(in: snapshot)
                     merchantError = nil

@@ -45,7 +45,7 @@ final class PromotionLiveActivityController: ObservableObject {
                 await activity.end(nil, dismissalPolicy: .immediate); return
             }
             activeSaleIDs.insert(event.id)
-        } catch { errorMessage = "暂时无法开启实时活动，请检查系统设置或稍后重试。" }
+        } catch { errorMessage = String(localized: "暂时无法开启实时活动，请检查系统设置或稍后重试。") }
     }
     func stop(scope: PriceWatchScope, saleID: Int) async {
         for activity in Activity<PromotionActivityAttributes>.activities

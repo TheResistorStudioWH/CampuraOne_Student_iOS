@@ -12,7 +12,7 @@ import SwiftData
 
 #Preview("搜索结果 - 智能") {
     SearchResultList(
-        query: "咖啡",
+        query: String(localized: "咖啡"),
         mode: .smart
     )
     .padding()
@@ -20,7 +20,7 @@ import SwiftData
 
 #Preview("搜索结果 - 商品") {
     SearchResultList(
-        query: "咖啡",
+        query: String(localized: "咖啡"),
         mode: .product
     )
     .padding()
@@ -67,11 +67,11 @@ struct SearchResultItem: Identifiable {
         var title: String {
             switch self {
             case .promotion:
-                return "促销"
+                return String(localized: "促销")
             case .product:
-                return "商品"
+                return String(localized: "商品")
             case .shop:
-                return "商户"
+                return String(localized: "商户")
             }
         }
 
@@ -242,10 +242,13 @@ struct SearchResultList: View {
             } else if let errorMessage = viewModel.errorMessage,
                       viewModel.items.isEmpty {
                 errorView(errorMessage)
-            } else if displayedResults.isEmpty && smartSuggestions.isEmpty {
-                emptyResultView
             } else {
-                resultList
+                let results = displayedResults
+                if results.isEmpty && smartSuggestions.isEmpty {
+                    emptyResultView
+                } else {
+                    resultList(results)
+                }
             }
         }
         .task(id: "\(query)|\(mode.searchAPIMode)|\(schoolID ?? 0)") {
@@ -259,7 +262,7 @@ struct SearchResultList: View {
 
     // MARK: 搜索结果列表
 
-    private var resultList: some View {
+    private func resultList(_ displayedResults: [SearchResultItem]) -> some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 12) {
                 if mode.showsSmartSuggestions,

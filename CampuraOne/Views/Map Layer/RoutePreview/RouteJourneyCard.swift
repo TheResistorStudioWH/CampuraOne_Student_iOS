@@ -33,9 +33,9 @@ struct RouteTravelSummary: View {
 
     private func distanceAndArrival(_ timing: NavigationTiming, _ path: NavigationRoute) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Label(path.distanceMeters.formatted(.number.precision(.fractionLength(0))) + " 米", systemImage: "figure.walk")
+            Label(path.distanceMeters.formatted(.number.precision(.fractionLength(0))) + String(localized: " 米"), systemImage: "figure.walk")
                 .font(.subheadline.weight(.semibold))
-            Text("预计 \(timing.estimatedArrival.formatted(date: .omitted, time: .shortened)) 到达")
+            Text("预计 \(String(describing: timing.estimatedArrival.formatted(date: .omitted, time: .shortened))) 到达")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -51,21 +51,21 @@ struct RouteJourneyCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            endpoint(title: originName, caption: "起点", symbol: "circle.fill", tint: .accentColor) {
-                MapPanelIconButton(title: "修改起点", symbol: "pencil", tint: .accentColor, action: changeOrigin)
+            endpoint(title: originName, caption: String(localized: "起点"), symbol: "circle.fill", tint: .accentColor) {
+                MapPanelIconButton(title: String(localized: "修改起点"), symbol: "pencil", tint: .accentColor, action: changeOrigin)
             }
             ForEachWithIndex(plan.waypoints, id: \.id) { index, stop in
                 Group {
                     connector
                     endpoint(title: stop.name,
-                             caption: "途经 \(index + 1) · \(stop.dwellSeconds == 0 ? "不停留" : "停留约 \(Int(ceil(Double(stop.dwellSeconds) / 60))) 分钟")",
+                             caption: "途经 \(index + 1) · \(stop.dwellSeconds == 0 ? String(localized: "不停留") : "停留约 \(Int(ceil(Double(stop.dwellSeconds) / 60))) 分钟")",
                              symbol: "\(index + 1).circle.fill", tint: .green) {
                         if !navigation.isGuiding { stopMenu(stop) }
                     }
                 }
             }
             connector
-            endpoint(title: plan.destination?.name ?? "目的地", caption: "终点", symbol: "mappin.circle.fill", tint: .orange) { EmptyView() }
+            endpoint(title: plan.destination?.name ?? String(localized: "目的地"), caption: String(localized: "终点"), symbol: "mappin.circle.fill", tint: .orange) { EmptyView() }
             if !navigation.isGuiding {
                 Divider().padding(.vertical, 14)
                 Label("从仪表盘添加途经点", systemImage: "plus.circle.fill")
@@ -107,9 +107,9 @@ struct RouteJourneyCard: View {
 
     private func stopMenu(_ stop: NavigationStop) -> some View {
         Menu {
-            Menu("更改停留时间", systemImage: "clock") {
+            Menu(String(localized: "更改停留时间"), systemImage: "clock") {
                 ForEach([0, 2, 5, 10, 15, 30], id: \.self) { minutes in
-                    Label(minutes == 0 ? "不停留" : "\(minutes) 分钟",
+                    Label(minutes == 0 ? String(localized: "不停留") : String(localized: "\(String(describing: minutes)) 分钟"),
                           systemImage: stop.dwellSeconds == minutes * 60 ? "checkmark" : "clock")
                         .beButton { Task { await navigation.update(durations: [stop.id: Double(minutes)]) } }
                 }
@@ -123,7 +123,7 @@ struct RouteJourneyCard: View {
                 .background(Color.primary.opacity(0.055), in: Circle())
         }
         .disabled(!navigation.isCurrent || navigation.isWorking || route.isCalculating)
-        .accessibilityLabel("管理途经点：\(stop.name)")
+        .accessibilityLabel("管理途经点：\(String(describing: stop.name))")
         .accessibilityIdentifier("route.stop.\(stop.id)")
     }
 }
@@ -140,7 +140,7 @@ struct RouteScheduleAllowance: View {
                             .font(.title3).foregroundStyle(remaining >= 0 ? Color.green : Color.orange)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(remaining >= 0 ? "仍有 \(margin(remaining))余量" : "可能晚到约 \(max(1, Int(ceil(Double(-remaining) / 60)))) 分钟")
+                            Text(remaining >= 0 ? String(localized: "仍有 \(String(describing: margin(remaining)))余量") : String(localized: "可能晚到约 \(String(describing: max(1, Int(ceil(Double(-remaining) / 60))))) 分钟"))
                                 .font(.headline).foregroundStyle(.primary)
                             Text("按保守到达时间及提前量估算").font(.caption).foregroundStyle(.secondary)
                         }
@@ -154,7 +154,7 @@ struct RouteScheduleAllowance: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(schedule.title).font(.subheadline.weight(.semibold))
                             Text(schedule.location).font(.subheadline).foregroundStyle(.secondary)
-                            Text("\(Date(timeIntervalSince1970: schedule.startAt).formatted(date: .omitted, time: .shortened)) 开始上课")
+                            Text("\(String(describing: Date(timeIntervalSince1970: schedule.startAt).formatted(date: .omitted, time: .shortened))) 开始上课")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     }
@@ -167,6 +167,6 @@ struct RouteScheduleAllowance: View {
     }
 
     private func margin(_ seconds: Int) -> String {
-        seconds < 60 ? "\(seconds) 秒" : "\(seconds / 60) 分钟"
+        seconds < 60 ? String(localized: "\(String(describing: seconds)) 秒") : String(localized: "\(String(describing: seconds / 60)) 分钟")
     }
 }

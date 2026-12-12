@@ -106,6 +106,16 @@ import CamapKit
         check(Set(catalog.bindings.map(\.placeID)).count == rows.count, "Offline merchant places are unique")
         let map = CampusMapStore(client: .init(school: { 1 }, fetch: { _, _ in .document(snapshot) }, merchants: { _ in catalog }))
         await map.load(userID: 1)
+        let frame = document.frames.first { $0.id == map.selectedFrameID }!
+        let outdoor = document.features.filter { $0.frameId == frame.id && $0.levelId == nil }
+        check(map.drawing?.outlines.map(\.id) == outdoor.map(\.id), "Preserve outdoor drawing order")
+        let originalPoints = outdoor.flatMap(\.geometry.points).compactMap {
+            CampusMapGeometry.coordinate($0, frame: frame, temporary: nil)
+        }
+        let drawn = map.drawing!.outlines.flatMap(\.coordinates)
+        check(originalPoints.count == drawn.count && zip(originalPoints, drawn).allSatisfy {
+            $0.latitude == $1.latitude && $0.longitude == $1.longitude
+        }, "Every prepared coordinate matches direct SDK projection")
         check(map.merchantMarkers.reduce(0) { $0 + $1.count } == 106 && map.merchantMarkers.count < 106,
               "Indoor merchant markers group by their explicit building and preserve all shops")
         check(map.merchantMarkers.filter { $0.count > 1 }.allSatisfy { marker in
@@ -147,6 +157,14 @@ import CamapKit
         }))
         await map.load(userID: 1)
         check(map.merchants.count == 2, "Published shop bindings load with the map")
+        check(map.drawing?.outlines.isEmpty == true, "Uncalibrated frame awaits visual placement")
+        map.setPlacement(.init(longitude: 114, latitude: 30, localAnchor: Point(0, 0)), frameID: frameID)
+        let first = map.drawing?.outlines.first?.coordinates.first
+        map.setPlacement(.init(longitude: 113, latitude: 30, localAnchor: Point(0, 0)), frameID: frameID)
+        check(first?.longitude == 114 && map.drawing?.outlines.first?.coordinates.first?.longitude == 113,
+              "Changing temporary placement refreshes the drawing")
+        map.selectedFrameID = nil
+        check(map.drawing == nil, "No selected frame leaves no stale drawing")
         map.focus(on: [placeID, "missing"])
         check(map.focusRequest?.featureIDs == [placeID] && map.selectedFrameID == frameID,
               "Explicit map focus only references existing published features")
@@ -158,6 +176,7 @@ import CamapKit
         catalog = .init(schoolID: 2, masterId: masterID, mapRevision: 2, mapHash: "map-hash", bindings: entries)
         await map.load(userID: 1, force: true)
         check(map.merchants.isEmpty && map.merchantError != nil, "Other-school associations are rejected")
+        check(map.merchantMarkers.isEmpty, "Rejected bindings remove cached merchant markers")
         catalog = .init(schoolID: 1, masterId: masterID, mapRevision: 1, mapHash: "map-hash", bindings: entries)
         check(catalog.validatedEntries(in: snapshot).isEmpty, "Stale map revision cannot resolve business identities")
         catalog = .init(schoolID: 1, masterId: masterID, mapRevision: 2, mapHash: "old-hash", bindings: entries)
@@ -174,6 +193,7 @@ import CamapKit
         map.bind(userID: 2)
         held?.resume(returning: .init(schoolID: 1, masterId: masterID, mapRevision: 2, mapHash: "map-hash", bindings: entries))
         await request.value
+        check(map.drawing == nil && map.merchantMarkers.isEmpty, "Changing accounts releases the prepared map")
         check(map.snapshot == nil && map.merchants.isEmpty && map.focusRequest == nil, "Old account's in-flight bindings and focus never enter the new account")
     }
 

@@ -64,7 +64,7 @@ struct DetailContainer: View {
                         isOpened = false
                     }
                 }
-            .accessibilityLabel("关闭\(selectedDetail.title)")
+            .accessibilityLabel("关闭\(String(describing: selectedDetail.title))")
 
             Image(systemName: "chevron.down")
                 .font(.headline.bold())

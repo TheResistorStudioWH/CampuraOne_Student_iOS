@@ -12,7 +12,7 @@ enum APIClientError: LocalizedError {
     var isUnauthorized: Bool { statusCode == 401 }
     var errorDescription: String? {
         switch self {
-        case .invalidResponse: return "服务器返回了无法识别的响应"
+        case .invalidResponse: return String(localized: "服务器返回了无法识别的响应")
         case .invalidPayload(let message): return message
         case .server(_, _, let message, _): return message
         }

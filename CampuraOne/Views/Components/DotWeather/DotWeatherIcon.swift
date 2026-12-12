@@ -8,23 +8,23 @@ enum DotWeatherCondition: String, CaseIterable, Identifiable {
     var id: Self { self }
     var title: String {
         switch self {
-        case .clear: "晴"
-        case .partlyCloudy: "多云"
-        case .cloudy: "阴云"
-        case .overcast: "阴"
-        case .drizzle: "小雨"
-        case .rain: "雨"
-        case .heavyRain: "大雨"
-        case .thunderstorm: "雷雨"
-        case .snow: "雪"
-        case .heavySnow: "大雪"
-        case .sleet: "雨夹雪"
-        case .hail: "冰雹"
-        case .fog: "雾"
-        case .haze: "霾"
-        case .dust: "扬沙"
-        case .wind: "大风"
-        case .unknown: "天气未知"
+        case .clear: String(localized: "晴")
+        case .partlyCloudy: String(localized: "多云")
+        case .cloudy: String(localized: "阴云")
+        case .overcast: String(localized: "阴")
+        case .drizzle: String(localized: "小雨")
+        case .rain: String(localized: "雨")
+        case .heavyRain: String(localized: "大雨")
+        case .thunderstorm: String(localized: "雷雨")
+        case .snow: String(localized: "雪")
+        case .heavySnow: String(localized: "大雪")
+        case .sleet: String(localized: "雨夹雪")
+        case .hail: String(localized: "冰雹")
+        case .fog: String(localized: "雾")
+        case .haze: String(localized: "霾")
+        case .dust: String(localized: "扬沙")
+        case .wind: String(localized: "大风")
+        case .unknown: String(localized: "天气未知")
         }
     }
 }
@@ -38,30 +38,58 @@ struct DotWeatherIcon: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
+    // Only the condition, day/night and discrete phase affect the mask.
+    // Cache grid positions, never rasterized pixels, colors or display sizes.
+    private struct Pattern: Hashable {
+        let condition: DotWeatherCondition
+        let night: Bool
+        let tick: Int
+    }
+    private static var dots: [Pattern: [CGPoint]] = [:]
+
+    private func positions(tick: Int) -> [CGPoint] {
+        let key = Pattern(condition: condition, night: isNight, tick: tick)
+        if let cached = Self.dots[key] { return cached }
+        var result: [CGPoint] = []
+        for y in 0..<32 {
+            for x in 0..<32 where lit(x: x, y: y, tick: tick) {
+                result.append(CGPoint(x: x, y: y))
+            }
+        }
+        Self.dots[key] = result
+        return result
+    }
+
+    private func icon(tick: Int) -> some View {
+        let dots = positions(tick: tick)
+        return Canvas { context, canvas in
+            let step = min(canvas.width, canvas.height) / 32
+            let origin = CGPoint(x: (canvas.width - 32 * step) / 2, y: (canvas.height - 32 * step) / 2)
+            let diameter = step * 0.64
+            let inset = (step - diameter) / 2
+            for dot in dots {
+                let rect = CGRect(x: origin.x + dot.x * step + inset,
+                                  y: origin.y + dot.y * step + inset,
+                                  width: diameter, height: diameter)
+                context.fill(Path(ellipseIn: rect), with: .color(tint))
+            }
+        }
+    }
+
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.8)) { timeline in
-            let tick = flashing && !reduceMotion && scenePhase == .active
-                ? Int(timeline.date.timeIntervalSince1970 / 0.8) % 2 : 0
-            Canvas { context, canvas in
-                let step = min(canvas.width, canvas.height) / 32
-                let origin = CGPoint(x: (canvas.width - 32 * step) / 2, y: (canvas.height - 32 * step) / 2)
-                for y in 0..<32 {
-                    for x in 0..<32 where lit(x: x, y: y, tick: tick) {
-                        // Smaller circular dots leave a clear gap even at header size.
-                        let diameter = step * 0.64
-                        let inset = (step - diameter) / 2
-                        let rect = CGRect(x: origin.x + CGFloat(x) * step + inset,
-                                          y: origin.y + CGFloat(y) * step + inset,
-                                          width: diameter, height: diameter)
-                        context.fill(Path(ellipseIn: rect), with: .color(tint))
-                    }
+        Group {
+            if flashing && !reduceMotion && scenePhase == .active {
+                TimelineView(.periodic(from: .now, by: 0.8)) { timeline in
+                    icon(tick: Int(timeline.date.timeIntervalSince1970 / 0.8) % 2)
                 }
+            } else {
+                icon(tick: 0)
             }
         }
         .frame(width: max(1, size), height: max(1, size))
         .transaction { $0.animation = nil }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel((isNight ? "夜间，" : "") + condition.title)
+        .accessibilityLabel((isNight ? String(localized: "夜间，") : "") + condition.title)
     }
 
     private func ring(_ x: Int, _ y: Int, _ cx: Int, _ cy: Int, _ radius: Double) -> Bool {

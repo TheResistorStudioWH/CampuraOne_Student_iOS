@@ -39,7 +39,7 @@ final class ContentPreviewRepository {
     func boundPlace(for merchant: ContentMerchant) -> RoutePreviewTarget? { client.boundPlace(merchant.reference) }
 
     func detail(_ reference: CampusContentReference, refresh: Bool = false) async throws -> ContentPreviewDetail {
-        guard userID != nil else { throw APIClientError.invalidPayload("请先登录") }
+        guard userID != nil else { throw APIClientError.invalidPayload(String(localized: "请先登录")) }
         if !refresh, let date = detailDates[reference.id], Date().timeIntervalSince(date) < 60,
            let detail = details[reference.id] { return detail }
         if requests.isEmpty, Date().timeIntervalSince(directoryDate) >= 60 {
@@ -110,7 +110,7 @@ final class ContentPreviewRepository {
             }
         default: break
         }
-        throw APIClientError.invalidPayload("商家已移除或不属于当前学校")
+        throw APIClientError.invalidPayload(String(localized: "商家已移除或不属于当前学校"))
     }
 
     private func owner(of product: Product) async throws -> ContentMerchant {
@@ -136,7 +136,7 @@ final class ContentPreviewRepository {
             return detail
         case .product(let id):
             let product = try await client.product(id)
-            guard product.productID == id else { throw APIClientError.invalidPayload("商品已移除") }
+            guard product.productID == id else { throw APIClientError.invalidPayload(String(localized: "商品已移除")) }
             let shop = try await owner(of: product)
             return ContentPreviewDetail(reference: reference, title: product.productName,
                 subtitle: product.category?.categoryName, imageURL: product.productImg,
@@ -144,12 +144,12 @@ final class ContentPreviewRepository {
                 promotions: try await promotions().filter { $0.productID == id && $0.isActive() })
         case .promotion(let id):
             guard let event = try await promotions().first(where: { $0.saleID == id }) else {
-                throw APIClientError.invalidPayload("活动已移除或当前不可查看")
+                throw APIClientError.invalidPayload(String(localized: "活动已移除或当前不可查看"))
             }
             var detail = ContentPreviewDetail(reference: reference, title: event.displayTitle, promotion: event)
             if let productID = event.productID {
                 let product = try await client.product(productID)
-                guard product.productID == productID else { throw APIClientError.invalidPayload("活动关联商品已移除") }
+                guard product.productID == productID else { throw APIClientError.invalidPayload(String(localized: "活动关联商品已移除")) }
                 detail.product = product; detail.imageURL = product.productImg
                 detail.merchants = [try await owner(of: product)]
             } else {
@@ -161,7 +161,7 @@ final class ContentPreviewRepository {
                 }
             }
             return detail
-        case .place: throw APIClientError.invalidPayload("地点由已发布校园地图读取")
+        case .place: throw APIClientError.invalidPayload(String(localized: "地点由已发布校园地图读取"))
         }
     }
 }

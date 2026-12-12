@@ -29,19 +29,19 @@ struct NavigationTurnCard: View {
         return route.guidanceSample?.symbol ?? "arrow.up"
     }
     private var title: String {
-        if route.hasArrived { return "已到达目的地附近" }
-        if route.waitingAtStop { return "到达\(route.nextStop?.name ?? "途经点")附近" }
+        if route.hasArrived { return String(localized: "已到达目的地附近") }
+        if route.waitingAtStop { return "到达\(route.nextStop?.name ?? String(localized: "途经点"))附近" }
         if let message = route.guidanceLocationMessage { return message }
-        guard let sample = route.guidanceSample else { return "沿校园道路前行" }
+        guard let sample = route.guidanceSample else { return String(localized: "沿校园道路前行") }
         if let distance = route.distanceToNextStop, distance <= sample.distanceToTurn + 1,
            let stop = route.nextStop {
-            return "\(Int(ceil(distance))) 米后到达\(stop.name)附近"
+            return String(localized: "\(String(describing: Int(ceil(distance)))) 米后到达\(String(describing: stop.name))附近")
         }
-        return "\(max(0, Int(ceil(sample.distanceToTurn)))) 米后\(sample.instruction)"
+        return String(localized: "\(String(describing: max(0, Int(ceil(sample.distanceToTurn))))) 米后\(String(describing: sample.instruction))")
     }
     private var subtitle: String {
-        if route.waitingAtStop { return "取餐后点击“继续出发”" }
-        if let stop = route.nextStop { return "下一站 · \(stop.name)" }
-        return navigation.plan?.schedule?.location ?? navigation.plan?.destination?.name ?? "请留意实际道路情况"
+        if route.waitingAtStop { return String(localized: "取餐后点击“继续出发”") }
+        if let stop = route.nextStop { return String(localized: "下一站 · \(String(describing: stop.name))") }
+        return navigation.plan?.schedule?.location ?? navigation.plan?.destination?.name ?? String(localized: "请留意实际道路情况")
     }
 }

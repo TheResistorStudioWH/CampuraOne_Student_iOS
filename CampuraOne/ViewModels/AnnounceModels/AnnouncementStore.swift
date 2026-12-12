@@ -88,26 +88,31 @@ final class AnnouncementStore: ObservableObject {
             nextSummaryAttempt = .distantPast
         }
 
+        let currentTime = now()
+        guard currentTime >= nextListRefresh ||
+                (hasLoaded && !announces.isEmpty && aiSummary == nil &&
+                 summaryAttempts < 3 && currentTime >= nextSummaryAttempt) else { return }
+
         let request = UUID()
         let sessionGeneration = generation
         inFlightRequest = request
         defer {
             if inFlightRequest == request {
                 inFlightRequest = nil
-                isLoading = false
+                if isLoading { isLoading = false }
             }
         }
 
         if now() >= nextListRefresh {
-            isLoading = announces.isEmpty
-            errorMessage = nil
+            if announces.isEmpty { isLoading = true }
+            if errorMessage != nil { errorMessage = nil }
             do {
                 let items = try await fetchAnnouncements(studentID)
                 guard isCurrent(request, generation: sessionGeneration) else { return }
                 replaceAnnouncements(items.active(at: now()))
                 hasLoaded = true
                 nextListRefresh = now().addingTimeInterval(60)
-                isLoading = false
+                if isLoading { isLoading = false }
             } catch {
                 guard isCurrent(request, generation: sessionGeneration) else { return }
                 errorMessage = error.localizedDescription
@@ -151,7 +156,9 @@ final class AnnouncementStore: ObservableObject {
     /// Also runs while a slow network request is in flight, so expired items
     /// disappear from both badges and open sheets without waiting for the API.
     func refreshValidity() {
-        replaceAnnouncements(announces.active(at: now()))
+        let currentTime = now()
+        guard announces.contains(where: { !$0.isActive(at: currentTime) }) else { return }
+        replaceAnnouncements(announces.active(at: currentTime))
     }
 
     private func prepare(for id: Int?) {

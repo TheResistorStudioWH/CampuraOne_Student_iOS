@@ -147,6 +147,8 @@ private enum CheckError: Error { case unavailable }
         let items = [CampusMarkerLayout.Item(id: "a", point: .init(x: 20, y: 10)),
                      .init(id: "b", point: .init(x: 40, y: 20)), .init(id: "c", point: .init(x: 240, y: 10))]
         let clusters = CampusMarkerLayout.clusters(items)
+        check(clusters.first?.id == "a|b" && clusters.first?.center == CGPoint(x: 30, y: 15),
+              "Incremental cluster geometry preserves the original order and centroid")
         check(clusters.count == 2 && clusters.map { $0.items.count }.sorted() == [1, 2], "Nearby merchant markers cluster without losing individual buildings")
         check(Set(clusters.flatMap(\.items).map(\.id)) == Set(items.map(\.id)), "Every cluster member remains reachable")
         check(clusters.map(\.id) == CampusMarkerLayout.clusters(items.reversed()).map(\.id), "Clustering is stable across response iteration order")
@@ -163,6 +165,8 @@ private enum CheckError: Error { case unavailable }
         await start.value; await second.value
         check(store.plan?.contextVersion == 2, "Queued commands advance version")
         check(fixture.commands[1].expectedContextVersion == 1, "Version is captured after the preceding request")
+        check(store.guidanceGeometry.points == store.plan?.route?.polyline,
+              "Accepted route updates the cached guidance geometry")
         let originalID = store.plan?.planID
         let suggestion = store.plan!.suggestions[0]
         store.previewSuggestion(suggestion.id)
@@ -213,6 +217,8 @@ private enum CheckError: Error { case unavailable }
         await store.start(origin: .node(id: "node", frameID: "frame"))
         await store.end()
         check(store.plan == nil, "End clears accepted route")
+        check(store.guidanceGeometry.points.isEmpty && store.stopDistances.isEmpty,
+              "Ending guidance clears route geometry and waypoint distances")
 
         fixture.shouldHold = true
         let held = Task { await store.start(origin: .node(id: "node", frameID: "frame")) }

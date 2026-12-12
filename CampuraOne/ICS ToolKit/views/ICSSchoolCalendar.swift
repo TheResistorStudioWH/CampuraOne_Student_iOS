@@ -29,7 +29,7 @@ struct ICSSchoolCalendar: View {
     }
     
     private var schoolName: String {
-        schoolNameViewModel.items.first ?? "你的学校"
+        schoolNameViewModel.items.first ?? String(localized: "你的学校")
     }
     
     private var groupedEvents: [(month: Date, events: [RemoteSchoolCalendarEvent])] {
@@ -159,7 +159,7 @@ struct ICSSchoolCalendar: View {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.title2)
                 .foregroundStyle(.orange)
-            Text("校历加载失败：\(message)")
+            Text("校历加载失败：\(String(describing: message))")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -170,15 +170,15 @@ struct ICSSchoolCalendar: View {
     
     private func monthTitle(_ date: Date) -> String {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "yyyy年 M月"
+        formatter.locale = .autoupdatingCurrent
+        formatter.setLocalizedDateFormatFromTemplate("yMMMM")
         return formatter.string(from: date)
     }
     
     private func dayTitle(_ date: Date) -> String {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "M月d日 EEEE"
+        formatter.locale = .autoupdatingCurrent
+        formatter.setLocalizedDateFormatFromTemplate("MMMEd")
         return formatter.string(from: date)
     }
 }
@@ -214,15 +214,16 @@ struct ICSSchoolCalendarMini: View {
                     .contentShape(Rectangle())
                     .onTapGesture(perform: onOpen)
             } else {
-                selectedDateHeader
+                let selectedEvents = selectedDateEvents
+                selectedDateHeader(count: selectedEvents.count)
                     .beButton(onOpen)
                     .buttonStyle(.plain)
 
                 SchoolCalendarDateWheel(selection: $selectedDate, calendar: calendar) { day in
-                    events.contains { $0.occurs(on: day) }
+                    events.hasEvents(on: day)
                 }
 
-                weekEventList
+                weekEventList(selectedDateEvents: selectedEvents)
                     .beButton(onOpen)
                     .buttonStyle(.plain)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -235,7 +236,7 @@ struct ICSSchoolCalendarMini: View {
         }
     }
     
-    private var selectedDateHeader: some View {
+    private func selectedDateHeader(count: Int) -> some View {
         HStack(alignment: .center, spacing: 8) {
             Text(selectedDateTitle)
                 .font(.subheadline.weight(.semibold))
@@ -245,7 +246,7 @@ struct ICSSchoolCalendarMini: View {
 
             Spacer(minLength: 4)
 
-            Text("\(selectedDateEvents.count) 项")
+            Text("\(count) 项")
                 .font(.caption2.weight(.bold))
                 .foregroundStyle(Color.accentColor)
                 .padding(.horizontal, 8)
@@ -258,7 +259,7 @@ struct ICSSchoolCalendarMini: View {
         }
     }
 
-    private var weekEventList: some View {
+    private func weekEventList(selectedDateEvents: [RemoteSchoolCalendarEvent]) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             if selectedDateEvents.isEmpty {
                 Label(emptySelectedDateTitle, systemImage: "checkmark")
@@ -314,49 +315,49 @@ struct ICSSchoolCalendarMini: View {
     
     private var selectedDateTitle: String {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "M月d日"
+        formatter.locale = .autoupdatingCurrent
+        formatter.setLocalizedDateFormatFromTemplate("MMMd")
         let dateTitle = formatter.string(from: selectedDate)
 
         if calendar.isDateInToday(selectedDate) {
-            return "\(dateTitle) · 今天"
+            return String(localized: "\(String(describing: dateTitle)) · 今天")
         }
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: Date()) ?? Date()
         if calendar.isDate(selectedDate, inSameDayAs: tomorrow) {
-            return "\(dateTitle) · 明天"
+            return String(localized: "\(String(describing: dateTitle)) · 明天")
         }
         return dateTitle
     }
 
     private var emptySelectedDateTitle: String {
         if calendar.isDateInToday(selectedDate) {
-            return "今天暂无校历事项"
+            return String(localized: "今天暂无校历事项")
         }
         
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: Date()) ?? Date()
         if calendar.isDate(selectedDate, inSameDayAs: tomorrow) {
-            return "明天暂无校历事项"
+            return String(localized: "明天暂无校历事项")
         }
         
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "M月d日暂无事项"
-        return formatter.string(from: selectedDate)
+        formatter.locale = .autoupdatingCurrent
+        formatter.setLocalizedDateFormatFromTemplate("MMMd")
+        return String(localized: "\(formatter.string(from: selectedDate))暂无事项")
     }
 
     private func miniDateTitle(_ event: RemoteSchoolCalendarEvent) -> String {
         if event.occurs(on: selectedDate), calendar.isDateInToday(selectedDate) {
-            return "今天"
+            return String(localized: "今天")
         }
         
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: Date()) ?? Date()
         if event.occurs(on: selectedDate), calendar.isDate(selectedDate, inSameDayAs: tomorrow) {
-            return "明天"
+            return String(localized: "明天")
         }
         
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "M月d日"
+        formatter.locale = .autoupdatingCurrent
+        formatter.setLocalizedDateFormatFromTemplate("MMMd")
         return formatter.string(from: event.startTime)
     }
 }
@@ -435,15 +436,15 @@ private struct FullCalendarEventRow: View {
     
     private func monthShort(_ date: Date) -> String {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "M月"
+        formatter.locale = .autoupdatingCurrent
+        formatter.setLocalizedDateFormatFromTemplate("MMM")
         return formatter.string(from: date)
     }
     
     private func dateRangeTitle(_ event: RemoteSchoolCalendarEvent) -> String {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "zh_CN")
-        formatter.dateFormat = "yyyy年M月d日"
+        formatter.locale = .autoupdatingCurrent
+        formatter.setLocalizedDateFormatFromTemplate("yMMMd")
         
         if event.isAllDay,
            let endTime = event.endTime,
@@ -483,7 +484,7 @@ private final class RemoteSchoolCalendarService {
     func fetchSchoolCalendar() async throws -> [RemoteSchoolCalendarEvent] {
         let student = try await RemoteDataService.shared.fetchMyStudentProfile()
         let content = try await RemoteDataService.shared.fetchSchoolCalendarICS(schoolID: student.schoolID)
-        return SchoolCalendarICSParser.parse(content)
+        return try await SchoolCalendarICSParser.parsedEvents(content)
     }
 }
 

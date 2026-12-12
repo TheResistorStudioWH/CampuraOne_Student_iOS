@@ -111,10 +111,10 @@ struct WatchRootView: View {
 
     private func summary(_ kind: WatchCalendarKind) -> String {
         let model = store.list(kind)
-        if model.isLoading && model.items.isEmpty { return "正在更新" }
-        if model.errorMessage != nil && model.items.isEmpty { return "轻点重试" }
+        if model.isLoading && model.items.isEmpty { return String(localized: "正在更新") }
+        if model.errorMessage != nil && model.items.isEmpty { return String(localized: "轻点重试") }
         let today = WatchCalendarData.events(on: Date(), kind: kind, entries: model.items)
-        return today.isEmpty ? "今天没有安排" : "今天 \(today.count) 项安排"
+        return today.isEmpty ? String(localized: "今天没有安排") : String(localized: "今天 \(today.count) 项安排")
     }
 }
 

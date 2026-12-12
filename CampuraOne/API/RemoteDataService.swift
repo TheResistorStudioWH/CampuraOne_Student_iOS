@@ -23,7 +23,7 @@ final class RemoteDataService {
 
         guard json["code"].intValue == 200,
               json["data"]["userID"].intValue > 0 else {
-            throw APIClientError.invalidPayload("服务器没有返回有效的当前用户")
+            throw APIClientError.invalidPayload(String(localized: "服务器没有返回有效的当前用户"))
         }
 
         return JSONMapper.makeAppUser(from: json["data"])
@@ -33,13 +33,11 @@ final class RemoteDataService {
     
     func fetchMyStudentProfile() async throws -> Student {
         let priceWatchIdentity = PriceWatchStore.shared.identity
-        let json = try await APIClient.shared.get(
-            url: APIConfig.api_download(APIConfig.DLPath.studentProfile)
-        )
+        let json = try await APIClient.shared.studentProfile()
 
         guard json["code"].intValue == 200,
               json["data"]["studentID"].intValue > 0 else {
-            throw APIClientError.invalidPayload("服务器没有返回有效的学生信息")
+            throw APIClientError.invalidPayload(String(localized: "服务器没有返回有效的学生信息"))
         }
 
         let student = JSONMapper.makeStudent(from: json["data"])
@@ -341,7 +339,7 @@ final class RemoteDataService {
               rows.allSatisfy({ $0["adID"].int != nil && $0["img"].string != nil
                   && AdvertisementDate.parse($0["startTime"].string) != nil
                   && ($0["endTime"].null != nil || AdvertisementDate.parse($0["endTime"].string) != nil) }) else {
-            throw APIClientError.invalidPayload("广告清单格式异常")
+            throw APIClientError.invalidPayload(String(localized: "广告清单格式异常"))
         }
         return rows.map {
             JSONMapper.makeAdvertisement(from: $0)
@@ -462,7 +460,7 @@ final class RemoteDataService {
         )
 
         guard json["code"].int == 200, let rows = json["data"].array else {
-            throw APIClientError.invalidPayload("服务器没有返回有效的通知列表")
+            throw APIClientError.invalidPayload(String(localized: "服务器没有返回有效的通知列表"))
         }
         return rows.map {
             JSONMapper.makeAnnouncementItem(from: $0)
@@ -527,7 +525,7 @@ final class RemoteDataService {
               let token = data["token"].string,
               token.split(separator: ".").count == 3,
               data["user"]["userID"].intValue > 0 else {
-            throw APIClientError.invalidPayload("登录响应缺少有效的用户信息或 JWT")
+            throw APIClientError.invalidPayload(String(localized: "登录响应缺少有效的用户信息或 JWT"))
         }
 
         let user = JSONMapper.makeAppUser(from: data["user"])
@@ -547,7 +545,7 @@ extension AnnouncementStore {
             fetchAnnouncements: { studentID in
                 let student = try await RemoteDataService.shared.fetchMyStudentProfile()
                 guard student.studentID == studentID else {
-                    throw APIClientError.invalidPayload("通知与当前学生身份不一致")
+                    throw APIClientError.invalidPayload(String(localized: "通知与当前学生身份不一致"))
                 }
                 return try await RemoteDataService.shared.fetchVisibleAnnouncements(
                     schoolID: student.schoolID

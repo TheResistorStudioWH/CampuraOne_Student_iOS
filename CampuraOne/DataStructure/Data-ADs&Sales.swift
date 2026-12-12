@@ -27,7 +27,7 @@ struct SaleEvent: Codable, Identifiable, Hashable {
             .trimmingCharacters(in: .whitespacesAndNewlines)
 
         guard let trimmedRule, !trimmedRule.isEmpty else {
-            return "促销活动"
+            return String(localized: "促销活动")
         }
 
         return trimmedRule

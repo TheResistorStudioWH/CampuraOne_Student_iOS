@@ -67,7 +67,7 @@ final class NavigationPreferencesStore: ObservableObject {
             if (error as? APIClientError)?.statusCode == 409 {
                 if let fresh = try? await client.fetch(), generation == ticket { preferences = fresh }
                 guard generation == ticket else { return false }
-                errorMessage = "设置已在其他位置更新，请检查后再保存"
+                errorMessage = String(localized: "设置已在其他位置更新，请检查后再保存")
             } else { errorMessage = error.localizedDescription }
             return false
         }

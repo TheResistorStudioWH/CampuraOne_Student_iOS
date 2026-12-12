@@ -7,16 +7,25 @@
 
 import UIKit
 
-final class RemoteImageCache {
+actor RemoteImageCache {
     
     static let shared = RemoteImageCache()
     
-    private struct DiskRecord: Codable {
+    nonisolated private struct DiskRecord: Codable {
         let urlString: String
         let fileName: String
     }
     
-    private let memoryCache = NSCache<NSString, UIImage>()
+    private final class Entry {
+        let url: URL
+        let image: UIImage
+        init(url: URL, image: UIImage) {
+            self.url = url
+            self.image = image
+        }
+    }
+
+    private let memoryCache = NSCache<NSString, Entry>()
     private let fileManager = FileManager.default
     private let cacheDirectory: URL
     private let recordsDirectory: URL
@@ -24,23 +33,22 @@ final class RemoteImageCache {
     
     private init() {
         memoryCache.countLimit = 200
+        memoryCache.totalCostLimit = 64 * 1024 * 1024
         
         let baseDirectory = fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first
-            ?? fileManager.temporaryDirectory
+            ?? FileManager.default.temporaryDirectory
         cacheDirectory = baseDirectory.appendingPathComponent("CampuraOneRemoteImageCache", isDirectory: true)
         recordsDirectory = cacheDirectory.appendingPathComponent("Records", isDirectory: true)
         imagesDirectory = cacheDirectory.appendingPathComponent("Images", isDirectory: true)
-        
-        createCacheDirectoriesIfNeeded()
     }
-    
+
     // MARK: - Public: CacheKey based cache
     
     func image(for cacheKey: String, url: URL) -> UIImage? {
         let memoryKey = memoryKey(for: cacheKey)
         
-        if let image = memoryCache.object(forKey: memoryKey) {
-            return image
+        if let entry = memoryCache.object(forKey: memoryKey), entry.url == url {
+            return entry.image
         }
         
         guard let record = diskRecord(for: cacheKey),
@@ -56,35 +64,37 @@ final class RemoteImageCache {
             return nil
         }
         
-        memoryCache.setObject(image, forKey: memoryKey)
-        return image
+        return remember(image, url: url, key: memoryKey)
     }
     
-    func setImage(_ image: UIImage, for cacheKey: String, url: URL) {
-        let memoryKey = memoryKey(for: cacheKey)
-        memoryCache.setObject(image, forKey: memoryKey)
-        
-        removeDiskImageAndRecord(for: cacheKey)
-        
-        let fileName = safeFileName(for: cacheKey) + ".jpg"
+    // Preserve full resolution for the photo viewer. Keep the original encoded
+    // bytes rather than decoding and re-encoding a second lossy JPEG.
+    func store(_ data: Data, for cacheKey: String, url: URL) -> UIImage? {
+        guard !Task.isCancelled, let image = UIImage(data: data) else { return nil }
+        let prepared = remember(image, url: url, key: memoryKey(for: cacheKey))
+        createCacheDirectoriesIfNeeded()
+        let fileName = safeFileName(for: cacheKey) + ".image"
         let imageFileURL = imagesDirectory.appendingPathComponent(fileName)
-        
-        guard let data = image.jpegData(compressionQuality: 0.9) else {
-            return
-        }
-        
+        let previous = diskRecord(for: cacheKey)
         do {
             try data.write(to: imageFileURL, options: .atomic)
-            let record = DiskRecord(
-                urlString: url.absoluteString,
-                fileName: fileName
-            )
-            try saveDiskRecord(record, for: cacheKey)
+            try saveDiskRecord(DiskRecord(urlString: url.absoluteString, fileName: fileName), for: cacheKey)
+            if let previous, previous.fileName != fileName {
+                try? fileManager.removeItem(at: imagesDirectory.appendingPathComponent(previous.fileName))
+            }
         } catch {
             try? fileManager.removeItem(at: imageFileURL)
         }
+        return prepared
     }
-    
+
+    private func remember(_ image: UIImage, url: URL, key: NSString) -> UIImage {
+        let prepared = image.preparingForDisplay() ?? image
+        let cost = prepared.cgImage.map { $0.bytesPerRow * $0.height } ?? 0
+        memoryCache.setObject(Entry(url: url, image: prepared), forKey: key, cost: cost)
+        return prepared
+    }
+
     func removeImage(for cacheKey: String) {
         memoryCache.removeObject(forKey: memoryKey(for: cacheKey))
         removeDiskImageAndRecord(for: cacheKey)
@@ -100,10 +110,6 @@ final class RemoteImageCache {
     
     func image(for url: URL) -> UIImage? {
         image(for: url.absoluteString, url: url)
-    }
-    
-    func setImage(_ image: UIImage, for url: URL) {
-        setImage(image, for: url.absoluteString, url: url)
     }
     
     func removeImage(for url: URL) {

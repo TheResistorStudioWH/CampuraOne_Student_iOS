@@ -18,6 +18,19 @@ import SwiftData
     PreviewAppView(signedIn: false)
 }
 
+/// Only these transitions affect the chrome. Keep pixel changes local to the scroll view.
+struct DashboardScrollState: Equatable {
+    let showsBackground: Bool
+    let showsName: Bool
+    let showsToolbar: Bool
+
+    init(offset: CGFloat, height: CGFloat) {
+        showsBackground = offset >= 0.1
+        showsName = offset >= height / 15
+        showsToolbar = offset >= height / 12
+    }
+}
+
 struct HomePageView: View {
     
     let userProfile: AppUser?
@@ -29,7 +42,7 @@ struct HomePageView: View {
     let openDetail: (_ detail: SelectedDashboardDetail) -> Void
     @Binding var isOpened: Bool
 
-    @Binding var scrollOffset: CGFloat
+    @Binding var scrollState: DashboardScrollState
     @State private var studentViewModel: LoadableListViewModel<Student>?
     @State private var announcementBannerHeight: CGFloat = 0
     @State private var advertisementBannerHeight: CGFloat = 0
@@ -94,6 +107,7 @@ struct HomePageView: View {
     var body: some View {
         GeometryReader { proxy in
             let layout = DashboardLayout(screenSize: proxy.size)
+            let thresholdHeight = screen.height
             ScrollViewReader { scrollProxy in
                 ScrollView(.vertical) {
                     ZStack(alignment: .top) {
@@ -148,10 +162,13 @@ struct HomePageView: View {
                 }
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.always, axes: .vertical)
-                .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                    max(0, geometry.contentOffset.y + geometry.contentInsets.top)
-                } action: { _, newOffset in
-                    scrollOffset = newOffset
+                .onScrollGeometryChange(for: DashboardScrollState.self) { geometry in
+                    DashboardScrollState(
+                        offset: max(0, geometry.contentOffset.y + geometry.contentInsets.top),
+                        height: thresholdHeight
+                    )
+                } action: { _, state in
+                    scrollState = state
                 }
                 .onReceive(NotificationCenter.default.publisher(for: .scrollHomePageToTop)) { _ in
                     withAnimation(.smooth) {
@@ -207,14 +224,14 @@ struct HomePageView: View {
                     if let studentViewModel {
                         StudentGreetingLine(
                             viewModel: studentViewModel,
-                            fallbackName: userProfile?.userName ?? "同学"
+                            fallbackName: userProfile?.userName ?? String(localized: "同学")
                         )
                     } else if userProfile == nil {
                         Text("正在获取用户信息…")
                             .font(.system(size: 25))
                             .foregroundStyle(.secondary)
                     } else {
-                        Text("\(userProfile?.userName ?? "同学")同学")
+                        Text("\(userProfile?.userName ?? String(localized: "同学"))同学")
                             .font(.system(size: 25))
                     }
                 }
@@ -242,14 +259,14 @@ private struct StudentGreetingLine: View {
                     Text("正在获取学生信息…")
                         .foregroundStyle(.secondary)
                 } else {
-                    Text("\(student?.studentName ?? fallbackName)同学")
+                    Text("\(String(describing: student?.studentName ?? fallbackName))同学")
                 }
             }
             .font(.system(size: 25))
             
             if let errorMessage = viewModel.errorMessage,
                student == nil {
-                Text("学生信息加载失败：\(errorMessage)")
+                Text("学生信息加载失败：\(String(describing: errorMessage))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

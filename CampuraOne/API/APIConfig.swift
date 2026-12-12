@@ -17,9 +17,9 @@ enum APIConfig {
         var errorDescription: String? {
             switch self {
             case .missingBaseURL:
-                "缺少学校服务器地址。请在构建配置中设置 CAMPURA_API_BASE_URL。"
+                String(localized: "缺少学校服务器地址。请在构建配置中设置 CAMPURA_API_BASE_URL。")
             case .invalidBaseURL(let value):
-                "学校服务器地址无效：\(value)。请使用仅含 HTTPS 域名的根地址。"
+                String(localized: "学校服务器地址无效：\(String(describing: value))。请使用仅含 HTTPS 域名的根地址。")
             }
         }
     }

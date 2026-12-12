@@ -94,9 +94,9 @@ struct Announce_BannerModule: View {
         
         let firstShortAnnounce = sortedShortAnnounces.first
         
-        self.title = firstShortAnnounce?.typeTitle ?? "校园通知"
-        self.message = firstShortAnnounce?.content ?? "暂无新的短通知"
-        self.summary = "摘要不可用"
+        self.title = firstShortAnnounce?.typeTitle ?? String(localized: "校园通知")
+        self.message = firstShortAnnounce?.content ?? String(localized: "暂无新的短通知")
+        self.summary = String(localized: "摘要不可用")
         self.dateText = firstShortAnnounce?.displayDateText ?? ""
         self.announces = supportedAnnounces
         if let summaryOverride,
@@ -277,7 +277,7 @@ struct Announce_BannerModule: View {
                         .opacity(0)
                     
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(showMore ? "收起" : "查看完整信息")
+                        Text(showMore ? String(localized: "收起") : String(localized: "查看完整信息"))
                             .font(.subheadline)
                             .beButton {
                                 withAnimation(.easeInOut) {
@@ -537,20 +537,20 @@ private extension AnnouncementItem {
     }
     
     var dateRangeText: String {
-        let startText = startTime?.announceFullDateText ?? "长期"
-        let endText = endTime?.announceFullDateText ?? "长期有效"
+        let startText = startTime?.announceFullDateText ?? String(localized: "长期")
+        let endText = endTime?.announceFullDateText ?? String(localized: "长期有效")
         return "\(startText) - \(endText)"
     }
     
     var remainingTimeText: String {
         guard let endTime else {
-            return "长期"
+            return String(localized: "长期")
         }
         
         let now = Date()
         
         guard endTime > now else {
-            return "已结束"
+            return String(localized: "已结束")
         }
         
         let remainingSeconds = endTime.timeIntervalSince(now)

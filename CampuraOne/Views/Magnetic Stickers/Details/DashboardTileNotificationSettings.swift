@@ -13,10 +13,10 @@ enum DashboardNotificationPreference: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .off: "关闭通知"
-        case .muteToday: "今天内静音"
-        case .muteWeek: "一周内静音"
-        case .on: "打开"
+        case .off: String(localized: "关闭通知")
+        case .muteToday: String(localized: "今天内静音")
+        case .muteWeek: String(localized: "一周内静音")
+        case .on: String(localized: "打开")
         }
     }
 
@@ -31,10 +31,10 @@ enum DashboardNotificationPreference: String, CaseIterable, Identifiable {
 
     var subtitle: String {
         switch self {
-        case .off: "不再接收此磁贴的通知"
-        case .muteToday: "今天结束后自动打开"
-        case .muteWeek: "七天后自动打开"
-        case .on: "接收此磁贴的通知"
+        case .off: String(localized: "不再接收此磁贴的通知")
+        case .muteToday: String(localized: "今天结束后自动打开")
+        case .muteWeek: String(localized: "七天后自动打开")
+        case .on: String(localized: "接收此磁贴的通知")
         }
     }
 }
@@ -140,7 +140,7 @@ struct DashboardNotificationSettingsView: View {
                     .buttonStyle(.plain)
                 }
             } header: {
-                Text("\(featureTitle) · 普通通知")
+                Text("\(String(describing: featureTitle)) · 普通通知")
             } footer: {
                 Text("当前先保存通知偏好；各磁贴的具体提醒功能将分别接入此设置。")
             }
@@ -209,14 +209,14 @@ struct DashboardTileSettingsView: View {
     }
 }
 
-#Preview("磁贴设置") {
+#Preview(String(localized: "磁贴设置")) {
     NavigationStack {
-        DashboardTileSettingsView(featureID: "courseTable", featureTitle: "日程表")
+        DashboardTileSettingsView(featureID: "courseTable", featureTitle: String(localized: "日程表"))
     }
 }
 
-#Preview("磁贴通知设置") {
+#Preview(String(localized: "磁贴通知设置")) {
     NavigationStack {
-        DashboardNotificationSettingsView(featureID: "courseTable", featureTitle: "日程表")
+        DashboardNotificationSettingsView(featureID: "courseTable", featureTitle: String(localized: "日程表"))
     }
 }

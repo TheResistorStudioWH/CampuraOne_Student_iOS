@@ -28,7 +28,7 @@ struct ContentPreviewDetailView: View {
                             VStack(alignment: .leading, spacing: 8) {
                                 priceSummary(product, merchants: detail.merchants)
                                 if detail.promotion != nil {
-                                    contentRow(product.productName, subtitle: "查看商品", symbol: "bag") {
+                                    contentRow(product.productName, subtitle: String(localized: "查看商品"), symbol: "bag") {
                                         browser.push(.product(product.productID))
                                     }
                                 }
@@ -39,7 +39,7 @@ struct ContentPreviewDetailView: View {
                         }
                         merchantSection(detail).id("merchants")
                         if let parent = detail.parent {
-                            contentRow(parent.name, subtitle: "所属商家", symbol: "building.2") { browser.push(parent.reference) }
+                            contentRow(parent.name, subtitle: String(localized: "所属商家"), symbol: "building.2") { browser.push(parent.reference) }
                                 .id("parent")
                         }
                         if !detail.children.isEmpty {
@@ -52,7 +52,7 @@ struct ContentPreviewDetailView: View {
                         if !detail.promotions.isEmpty {
                             Text("正在进行的促销").font(.headline).id("promotions")
                             ForEach(detail.promotions.filter { $0.isActive() }) { event in
-                                contentRow(event.displayTitle, subtitle: "查看活动规则", symbol: "tag") { browser.push(.promotion(event.saleID)) }
+                                contentRow(event.displayTitle, subtitle: String(localized: "查看活动规则"), symbol: "tag") { browser.push(.promotion(event.saleID)) }
                                     .id("promotion-\(event.saleID)")
                             }
                         }
@@ -70,7 +70,7 @@ struct ContentPreviewDetailView: View {
             } else {
                 ContentUnavailableView {
                     Label("暂时无法查看", systemImage: "exclamationmark.bubble")
-                } description: { Text(model.errorMessage ?? "内容已移除") }
+                } description: { Text(model.errorMessage ?? String(localized: "内容已移除")) }
                 actions: { Text("重新加载").beButton { Task { await model.load(); browser.didLoad(page) } } }
             }
         }
@@ -132,18 +132,18 @@ struct ContentPreviewDetailView: View {
 
     private func promotionInfo(_ event: SaleEvent) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label(event.isExpired() ? "活动已结束" : event.isActive() ? "正在进行" : "即将开始", systemImage: "tag.fill")
+            Label(event.isExpired() ? String(localized: "活动已结束") : event.isActive() ? String(localized: "正在进行") : String(localized: "即将开始"), systemImage: "tag.fill")
                 .font(.subheadline.bold())
                 .foregroundStyle(event.isExpired() ? .secondary : Color.accentColor)
-            Text(event.saleRule ?? "暂未填写活动规则").textSelection(.enabled)
-            Text("\(event.startTime.formatted(date: .abbreviated, time: .shortened)) 至 \(event.endTime?.formatted(date: .abbreviated, time: .shortened) ?? "长期有效")")
+            Text(event.saleRule ?? String(localized: "暂未填写活动规则")).textSelection(.enabled)
+            Text("\(event.startTime.formatted(date: .abbreviated, time: .shortened)) 至 \(event.endTime?.formatted(date: .abbreviated, time: .shortened) ?? String(localized: "长期有效"))")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
 
     @ViewBuilder private func merchantSection(_ detail: ContentPreviewDetail) -> some View {
         if !isShop {
-            Text("\(detail.merchants.count > 1 ? "适用" : "所属")商家").font(.headline)
+            Text(detail.merchants.count > 1 ? String(localized: "参与商家") : String(localized: "所属商家")).font(.headline)
             if detail.merchants.isEmpty {
                 Label("暂未关联商家", systemImage: "storefront").foregroundStyle(.secondary)
             }
@@ -164,7 +164,7 @@ struct ContentPreviewDetailView: View {
             }, uniquingKeysWith: { first, _ in first }).sorted { $0.key < $1.key }
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
-                    categoryButton("全部", id: nil)
+                    categoryButton(String(localized: "全部"), id: nil)
                     ForEach(categories, id: \.key) { category in categoryButton(category.value, id: category.key) }
                 }
             }.scrollIndicators(.hidden)

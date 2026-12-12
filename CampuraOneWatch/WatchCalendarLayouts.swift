@@ -34,7 +34,7 @@ struct WatchAgendaView: View {
                             .accessibilityIdentifier("calendar.event.\(event.id)")
                         }
                     } header: {
-                        Text(WatchDateText.string(group.date, "M月d日 EEEE"))
+                        Text(WatchDateText.string(group.date, "MMMEd"))
                             .foregroundStyle(Calendar.current.isDateInToday(group.date) ? .red : .secondary)
                     }
                     .id(group.date)
@@ -77,13 +77,16 @@ struct WatchMonthView: View {
     let entries: [WatchCalendarEntry]
     let selectedDate: Date
     let select: (Date) -> Void
-    private let weekdays = ["一", "二", "三", "四", "五", "六", "日"]
+    private var weekdays: [String] {
+        let names = Calendar.autoupdatingCurrent.veryShortWeekdaySymbols
+        return Array(names.dropFirst()) + [names[0]]
+    }
 
     var body: some View {
         let days = WatchCalendarData.monthDays(containing: selectedDate)
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 2) {
-            ForEach(weekdays, id: \.self) { weekday in
-                Text(weekday).font(.system(size: 10)).foregroundStyle(.secondary)
+            ForEach(weekdays.indices, id: \.self) { index in
+                Text(weekdays[index]).font(.system(size: 10)).foregroundStyle(.secondary)
             }
             ForEach(days.indices, id: \.self) { index in
                 if let date = days[index] {
@@ -102,7 +105,7 @@ struct WatchMonthView: View {
                     .beButton { select(date) }
                     .buttonStyle(.plain)
                     .foregroundStyle(.primary)
-                    .accessibilityLabel("\(WatchDateText.string(date, "M月d日 EEEE"))，\(events.count)项安排")
+                    .accessibilityLabel("\(WatchDateText.string(date, "MMMEd"))，\(events.count)项安排")
                     .accessibilityIdentifier("calendar.date.\(WatchDateText.string(date, "yyyy-MM-dd"))")
                 } else {
                     Color.clear.frame(height: days.count > 35 ? 21 : 24).accessibilityHidden(true)
@@ -223,7 +226,7 @@ struct WatchWeekView: View {
                     .foregroundStyle(Calendar.current.isDateInToday(days[index]) ? .red : .primary)
                     .frame(width: 34)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(events[index].isEmpty ? "没有课程" : "\(events[index].count) 节课").font(.headline)
+                        Text(events[index].isEmpty ? String(localized: "没有课程") : String(localized: "\(events[index].count) 节课")).font(.headline)
                         if let first = events[index].first, let last = events[index].last {
                             Text("\(WatchDateText.time(first.start))–\(WatchDateText.time(last.end))")
                                 .font(.caption2).foregroundStyle(.secondary)
@@ -256,7 +259,7 @@ struct WatchWeekView: View {
             ForEach(days.indices, id: \.self) { index in
                 VStack(spacing: 4) {
                     VStack(spacing: 1) {
-                        Text(WatchDateText.string(days[index], "EE").replacingOccurrences(of: "周", with: ""))
+                        Text(WatchDateText.string(days[index], "EEEEE"))
                             .font(.system(size: 9))
                         Text(WatchDateText.string(days[index], "d"))
                             .font(.system(size: 12, weight: .semibold))
@@ -280,7 +283,7 @@ struct WatchWeekView: View {
                 }
                 .beButton { select(days[index]) }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(WatchDateText.string(days[index], "M月d日 EEEE"))，\(events[index].count)节课")
+                .accessibilityLabel("\(WatchDateText.string(days[index], "MMMEd"))，\(events[index].count)节课")
             }
         }
         .accessibilityIdentifier("calendar.weekOverview")
