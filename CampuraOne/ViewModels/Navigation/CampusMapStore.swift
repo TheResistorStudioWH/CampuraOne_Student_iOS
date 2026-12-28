@@ -8,6 +8,7 @@ final class CampusMapStore: ObservableObject {
         var school: () async throws -> Int
         var fetch: (Int, String?) async throws -> CampusMapResponse
         var merchants: ((Int) async throws -> CampusMerchantBindings)? = nil
+        var publicMap: PublicCampusMapSync? = nil
     }
 
     struct FocusRequest: Identifiable {
@@ -26,6 +27,12 @@ final class CampusMapStore: ObservableObject {
     @Published private(set) var isLoading = false
     @Published private(set) var errorMessage: String?
     @Published private(set) var revision = UUID()
+    @Published private(set) var publicationState: PublicCampusMapManifest.State?
+    @Published private(set) var lastMapCheck: Date?
+    @Published private(set) var retryWhenOnline = false
+    private var mapTask: Task<CampusMapSnapshot?, Error>?
+    private var needsMapCheck = false
+    private var damagedCache = false
     @Published var displayMode: CampusMapDisplayMode = .blended
     @Published var selectedFrameID: String? {
         didSet { rebuildDrawing() }
@@ -43,6 +50,13 @@ final class CampusMapStore: ObservableObject {
         guard self.userID != userID else { return }
         self.userID = userID
         generation = UUID()
+        mapTask?.cancel()
+        mapTask = nil
+        needsMapCheck = false
+        damagedCache = false
+        publicationState = nil
+        lastMapCheck = nil
+        retryWhenOnline = false
         snapshot = nil
         focusRequest = nil
         merchants = []
@@ -136,32 +150,45 @@ final class CampusMapStore: ObservableObject {
 
     func load(userID: Int, force: Bool = false) async {
         bind(userID: userID)
-        guard !isLoading, force || snapshot == nil else { return }
+        guard !isLoading, force || snapshot == nil || needsMapCheck else { return }
         let ticket = generation
         isLoading = true
         errorMessage = nil
-        defer { if ticket == generation { isLoading = false } }
+        defer {
+            if ticket == generation {
+                isLoading = false
+                if !needsMapCheck { retryWhenOnline = false }
+            }
+        }
         do {
-            let schoolID = try await client.school()
-            try Task.checkCancellation()
-            guard ticket == generation else { return }
-            let response = try await client.fetch(schoolID, snapshot?.schoolID == schoolID ? snapshot?.etag : nil)
-            try Task.checkCancellation()
-            guard ticket == generation else { return }
-            switch response {
-            case .unchanged:
-                guard snapshot?.schoolID == schoolID else { throw APIClientError.invalidResponse }
-            case .document(let new):
-                try await Self.validate(new.document)
+            let schoolID: Int
+            if let sync = client.publicMap {
+                needsMapCheck = true
+                damagedCache = false
+                let result = try await synchronize(sync, ticket: ticket)
                 try Task.checkCancellation()
                 guard ticket == generation else { return }
-                let changed = snapshot?.document != new.document || snapshot?.hash != new.hash
-                snapshot = new
-                if changed {
-                    placements = [:]
-                    merchants = []
-                    selectedFrameID = new.document.frames.first(where: { $0.id == selectedFrameID })?.id ?? new.document.frames.first?.id
-                    revision = UUID()
+                needsMapCheck = false
+                guard let synced = result else { return }
+                install(synced)
+                lastMapCheck = Date()
+                schoolID = synced.schoolID
+            } else {
+                // Preview and offline tests supply the existing in-memory document client.
+                schoolID = try await client.school()
+                try Task.checkCancellation()
+                guard ticket == generation else { return }
+                let response = try await client.fetch(schoolID, snapshot?.schoolID == schoolID ? snapshot?.etag : nil)
+                try Task.checkCancellation()
+                guard ticket == generation else { return }
+                switch response {
+                case .unchanged:
+                    guard snapshot?.schoolID == schoolID else { throw APIClientError.invalidResponse }
+                case .document(let new):
+                    try await Self.validate(new.document)
+                    try Task.checkCancellation()
+                    guard ticket == generation else { return }
+                    install(new)
                 }
             }
             if let fetch = client.merchants {
@@ -183,6 +210,73 @@ final class CampusMapStore: ObservableObject {
                 }
             }
         } catch is CancellationError { }
-        catch { if ticket == generation { errorMessage = error.localizedDescription } }
+        catch {
+            guard ticket == generation, !Task.isCancelled else { return }
+            guard client.publicMap != nil else { errorMessage = error.localizedDescription; return }
+            retryWhenOnline = error is URLError
+            if damagedCache, snapshot == nil {
+                errorMessage = String(localized: "校园地图校验失败，请重新同步")
+            } else if error is URLError {
+                errorMessage = snapshot == nil ? String(localized: "离线，暂无已同步的校园地图") : String(localized: "离线，正在显示上次核验的校园地图")
+            } else {
+                switch error as? MapSyncError {
+                case .storage: errorMessage = String(localized: "无法保存校园地图，请检查可用空间")
+                case .changed: errorMessage = String(localized: "地图版本已变化，请重试")
+                case .http: errorMessage = String(localized: "学校地图服务暂不可用，请重试")
+                default: errorMessage = String(localized: "校园地图校验失败，请重新同步")
+                }
+            }
+        }
+    }
+
+    private func synchronize(_ sync: PublicCampusMapSync, ticket: UUID) async throws -> CampusMapSnapshot? {
+        let task = Task { [weak self] in
+            try await sync.refresh { update in
+                guard let self, ticket == self.generation else { return }
+                switch update {
+                case .cached(let map, let date):
+                    self.install(map)
+                    self.lastMapCheck = date
+                case .invalidCache:
+                    self.damagedCache = true
+                case .clear(let state):
+                    self.clearMap()
+                    self.publicationState = state
+                }
+            }
+        }
+        mapTask = task
+        defer { if ticket == generation { mapTask = nil } }
+        return try await withTaskCancellationHandler { try await task.value } onCancel: { task.cancel() }
+    }
+
+    private func install(_ new: CampusMapSnapshot) {
+        if client.publicMap != nil {
+            publicationState = .published
+            if let current = snapshot, current.hash == new.hash, current.schoolID == new.schoolID,
+               current.document.masterId == new.document.masterId,
+               current.document.baseRevision == new.document.baseRevision { return }
+        }
+        let changed = snapshot?.document != new.document || snapshot?.hash != new.hash
+        snapshot = new
+        if changed {
+            placements = [:]
+            focusRequest = nil
+            merchants = []
+            merchantError = nil
+            selectedFrameID = new.document.frames.first(where: { $0.id == selectedFrameID })?.id ?? new.document.frames.first?.id
+            revision = UUID()
+        }
+    }
+
+    private func clearMap() {
+        snapshot = nil
+        lastMapCheck = nil
+        placements = [:]
+        focusRequest = nil
+        merchants = []
+        merchantError = nil
+        selectedFrameID = nil
+        revision = UUID()
     }
 }

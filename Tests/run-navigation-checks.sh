@@ -13,6 +13,7 @@ swiftc -parse-as-library -module-cache-path "$CAMPURA_CHECK_DIR/cache" \
   -I "$CAMPURA_CHECK_DIR" -L "$CAMPURA_CHECK_DIR" -lCamapKit \
   -Xlinker -rpath -Xlinker "$CAMPURA_CHECK_DIR" \
   CampuraOne/API/APIClientError.swift CampuraOne/API/APIDate.swift CampuraOne/API/APIConfig.swift \
+  CampuraOne/API/PublicCampusMapSync.swift CampuraOne/DataStructure/PublicCampusMapManifest.swift \
   CampuraOne/DataStructure/Data-Navigation.swift CampuraOne/DataStructure/Data-Announce.swift \
   CampuraOne/DataStructure/Data-ContentPreview.swift CampuraOne/DataStructure/Data-Shop.swift \
   'CampuraOne/DataStructure/Data-ADs&Sales.swift' \
@@ -24,6 +25,7 @@ swiftc -parse-as-library -module-cache-path "$CAMPURA_CHECK_DIR/cache" \
   -I "$CAMPURA_CHECK_DIR" -L "$CAMPURA_CHECK_DIR" -lCamapKit \
   -Xlinker -rpath -Xlinker "$CAMPURA_CHECK_DIR" \
   CampuraOne/API/APIClientError.swift CampuraOne/API/APIDate.swift CampuraOne/API/APIConfig.swift \
+  CampuraOne/API/PublicCampusMapSync.swift CampuraOne/DataStructure/PublicCampusMapManifest.swift \
   CampuraOne/DataStructure/Data-Navigation.swift CampuraOne/DataStructure/Data-Announce.swift \
   CampuraOne/DataStructure/Data-ContentPreview.swift CampuraOne/DataStructure/Data-Shop.swift \
   'CampuraOne/DataStructure/Data-ADs&Sales.swift' \

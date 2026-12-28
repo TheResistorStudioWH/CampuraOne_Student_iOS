@@ -132,9 +132,14 @@ extension NavigationPreferencesStore {
 @MainActor
 extension CampusMapStore {
     static let shared = CampusMapStore(client: Client(
-        school: { try await RemoteDataService.shared.fetchMyStudentProfile().schoolID },
+        school: {
+            // Only the in-memory preview client may use the original JSON path.
+            guard APIConfig.isPreviewProcess else { throw APIClientError.invalidResponse }
+            return try await RemoteDataService.shared.fetchMyStudentProfile().schoolID
+        },
         fetch: { try await RemoteDataService.shared.fetchCampusMap(schoolID: $0, etag: $1) },
-        merchants: { try await RemoteDataService.shared.fetchCampusMerchantBindings(schoolID: $0) }
+        merchants: { try await RemoteDataService.shared.fetchCampusMerchantBindings(schoolID: $0) },
+        publicMap: APIConfig.isPreviewProcess ? nil : try? PublicCampusMapSync.school(origin: APIConfig.baseURL)
     ))
 }
 

@@ -12,6 +12,7 @@
 		A03300000000000000000002 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A03200000000000000000002 /* InfoPlist.xcstrings */; };
 		A03300000000000000000001 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A03200000000000000000001 /* Localizable.xcstrings */; };
 		005CA666C2FB77AF326E141D /* NavigationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E69568C66AB135A8DAE4C600 /* NavigationService.swift */; };
+		CA2480000000000000000201 /* PublicCampusMapSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA2480000000000000000101 /* PublicCampusMapSync.swift */; };
 		0B05CA57308F732700C604AE /* CamapKit in Frameworks */ = {isa = PBXBuildFile; productRef = 0B05CA56308F732700C604AE /* CamapKit */; };
 		0B12AC872FDFC72500ECFC94 /* SalesLineDetail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B12AC862FDFC71C00ECFC94 /* SalesLineDetail.swift */; };
 		0B59BC843D3640579835388E /* CampusMapStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 676DE9245404476115682AF0 /* CampusMapStore.swift */; };
@@ -69,6 +70,7 @@
 		2B5A6F7BBCF09D3887915495 /* NavigationPreferencesStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C968856456A914F8A3C12BE /* NavigationPreferencesStore.swift */; };
 		30AEE7AB57D42A86568F8DA9 /* StudentNavigationStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 203D188AF8ECF50558DFBB81 /* StudentNavigationStore.swift */; };
 		3F1FB9D6D1B3D9D6EEA6C40A /* Data-Navigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B03FFDA34A73A95A5C7401AE /* Data-Navigation.swift */; };
+		CA2480000000000000000202 /* PublicCampusMapManifest.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA2480000000000000000102 /* PublicCampusMapManifest.swift */; };
 		84C424524EC2E5ADD882FBBB /* NavigationHistorySection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72919449A22A5719E331BE21 /* NavigationHistorySection.swift */; };
 		98A95A1E6CAC8259CBA45545 /* APIClientError.swift in Sources */ = {isa = PBXBuildFile; fileRef = F72F5F132C9EF0C00C198DD9 /* APIClientError.swift */; };
 		B486BAAD46714B68AF7AC71D /* PreviewAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CAAC00FB6114B70BAF27D9C /* PreviewAPI.swift */; };
@@ -214,6 +216,7 @@
 		70580B9C7BF2286B0644F8D3 /* PreviewNavigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewNavigation.swift; sourceTree = "<group>"; };
 		72919449A22A5719E331BE21 /* NavigationHistorySection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationHistorySection.swift; sourceTree = "<group>"; };
 		B03FFDA34A73A95A5C7401AE /* Data-Navigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Data-Navigation.swift"; sourceTree = "<group>"; };
+		CA2480000000000000000102 /* PublicCampusMapManifest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PublicCampusMapManifest.swift"; sourceTree = "<group>"; };
 		CA1022000000000000000001 /* APIDate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIDate.swift; sourceTree = "<group>"; };
 		CA1027000000000000000002 /* DashboardTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardTile.swift; sourceTree = "<group>"; };
 		CA1027000000000000000004 /* DashboardDetailPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardDetailPresentation.swift; sourceTree = "<group>"; };
@@ -235,6 +238,7 @@
 		DA1104000000000000000002 /* CampuraOne/OfflineResources/school-1-v2.camap */ = {isa = PBXFileReference; lastKnownFileType = file; path = "CampuraOne/OfflineResources/school-1-v2.camap"; sourceTree = SOURCE_ROOT; };
 		DA1104000000000000000004 /* CampuraOne/OfflineResources/Marketing */ = {isa = PBXFileReference; lastKnownFileType = folder; path = CampuraOne/OfflineResources/Marketing; sourceTree = SOURCE_ROOT; };
 		E69568C66AB135A8DAE4C600 /* NavigationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationService.swift; sourceTree = "<group>"; };
+		CA2480000000000000000101 /* PublicCampusMapSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PublicCampusMapSync.swift; sourceTree = "<group>"; };
 		F72F5F132C9EF0C00C198DD9 /* APIClientError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClientError.swift; sourceTree = "<group>"; };
 		26D76CB84F578C3B889C1E7B /* PriceWatchModels.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PriceWatchModels.swift"; sourceTree = "<group>"; };
 		0FBA307CF2EFCE118E6FCAB4 /* PriceWatchStore.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PriceWatchStore.swift"; sourceTree = "<group>"; };
@@ -369,6 +373,7 @@
 				CA1102000000000000000003 /* ContentPreviewService.swift */,
 				70580B9C7BF2286B0644F8D3 /* PreviewNavigation.swift */,
 				E69568C66AB135A8DAE4C600 /* NavigationService.swift */,
+				CA2480000000000000000101 /* PublicCampusMapSync.swift */,
 				0B8302E32FDF0D7300B5269A /* APIClient.swift */,
 				F72F5F132C9EF0C00C198DD9 /* APIClientError.swift */,
 				4CAAC00FB6114B70BAF27D9C /* PreviewAPI.swift */,
@@ -399,6 +404,7 @@
 				CBFD50E54DDD75AFA13D02AF /* PriceWatch */,
 				CA1102000000000000000001 /* Data-ContentPreview.swift */,
 				B03FFDA34A73A95A5C7401AE /* Data-Navigation.swift */,
+				CA2480000000000000000102 /* PublicCampusMapManifest.swift */,
 				0B8302ED2FDF0D7300B5269A /* Data-ADs&Sales.swift */,
 				0B8302EE2FDF0D7300B5269A /* Data-Announce.swift */,
 				0B8302EF2FDF0D7300B5269A /* Data-School.swift */,
@@ -845,8 +851,10 @@
 				2B5A6F7BBCF09D3887915495 /* NavigationPreferencesStore.swift in Sources */,
 				84C424524EC2E5ADD882FBBB /* NavigationHistorySection.swift in Sources */,
 				3F1FB9D6D1B3D9D6EEA6C40A /* Data-Navigation.swift in Sources */,
+				CA2480000000000000000202 /* PublicCampusMapManifest.swift in Sources */,
 				253424F2453426B91F754333 /* PreviewNavigation.swift in Sources */,
 				005CA666C2FB77AF326E141D /* NavigationService.swift in Sources */,
+				CA2480000000000000000201 /* PublicCampusMapSync.swift in Sources */,
 				CA1028000000000000000011 /* SchoolCalendarCore.swift in Sources */,
 				CA102800000000000000000F /* CourseScheduleResolver.swift in Sources */,
 				B486BAAD46714B68AF7AC71D /* PreviewAPI.swift in Sources */,

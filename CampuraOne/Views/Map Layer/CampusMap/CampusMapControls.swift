@@ -97,7 +97,15 @@ struct CampusMapStatusRow: View {
     }
 
     private var statusMessage: String? {
-        if let error = map.errorMessage { return String(localized: "地图未更新：\(String(describing: error))") }
+        if map.publicationState == .withdrawn { return String(localized: "校园地图已下架") }
+        if map.publicationState == .empty { return String(localized: "学校尚未发布校园地图") }
+        if let error = map.errorMessage {
+            if let date = map.lastMapCheck, map.snapshot != nil {
+                let time = date.formatted(date: .abbreviated, time: .shortened)
+                return String(localized: "\(error) · 上次核验 \(time)")
+            }
+            return String(localized: "地图未更新：\(String(describing: error))")
+        }
         if let error = map.merchantError { return String(localized: "商家信息未更新：\(String(describing: error))") }
         if !map.isLoading, map.snapshot == nil { return String(localized: "校园地图尚不可用") }
         if let snapshot = map.snapshot, snapshot.document.frames.isEmpty { return String(localized: "尚未发布绘制区域") }
@@ -153,7 +161,7 @@ struct CampusMapStatusRow: View {
         guard let userID = authSession.currentUser?.userID else { return }
         Task {
             await map.load(userID: userID, force: true)
-            if navigation.plan != nil { await navigation.replan() }
+            if map.errorMessage == nil, map.snapshot != nil, navigation.plan != nil { await navigation.replan() }
         }
     }
 }

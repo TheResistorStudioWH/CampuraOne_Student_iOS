@@ -64,7 +64,9 @@ psynz sdk build --path . --platforms ios,watchos \
 
 ## 校园地图与导航
 
-- 通过 `CamapKit` 读取并验证已发布地图 JSON，绘制当前 frame 的室外建筑、地点、入口与路网；多 frame 时可从同一菜单切换区域。
+- 正式版通过学校 HTTPS 源的公开地图 v1 清单同步已发布的 CAMAP 整包。首次同步成功后，在原有登录入口可用的前提下，断网重启可在地图页查看上次核验的校园图。系统清理缓存后需重新联网。离线不包含 MapKit 底图、商户绑定、路线、广告或学生资料。
+- 清单和整包请求不带学生令牌。更新前核对学校源、实例、版本、响应头、长度、SHA-256 和 CamapKit 校验结果，复核清单后原子替换。明确下架或未发布会移除旧图。断网时无法即时得知下架。Demo 继续使用内置资源。
+- [公开地图验证说明](Tests/PublicCampusMap.md)包含离线回归命令、合成夹具和待验证边界。
 - 地图右侧菜单提供融合、仅绘制图、仅原地图三种模式，共用 MapKit 相机与投影。
 - 没有真实 MapKit 绑定时使用 SDK 的近似反算作为临时摆放初始值，并持续显示「未校准，仅供示意」。**高德原点不能直接当作 MapKit 原点，近似转换也不等于正式校准。**
 - 临时摆放仅用于视觉对齐，不写回 SDK、文件或服务器，也不用于转换 GPS 起点。
@@ -151,7 +153,9 @@ Usage and acceptance of the offline rehearsal build are in [OFFLINE_DEMO.md](OFF
 
 ## Campus map and navigation
 
-- `CamapKit` reads and validates published map JSON and draws the outdoor buildings, places, entrances and road network of the current frame; with multiple frames you can switch areas from the same menu.
+- The school build syncs a public v1 manifest and a complete CAMAP package over the configured HTTPS origin. After the first successful sync, the existing signed-in map tab can restore the last verified drawing offline until the OS evicts the cache. Apple basemap tiles, merchant bindings, routes, ads and student data are outside this cache.
+- Manifest and package requests carry no student token. A replacement requires origin, instance, version, header, byte count, SHA-256 and CamapKit checks plus a final manifest confirmation. An explicit withdrawal or empty publication removes the old drawing when received. Demo keeps using its bundled data.
+- See [public map checks](Tests/PublicCampusMap.md) for the offline regression command, fixtures and remaining validation.
 - The map's right-side menu offers fused, drawing-only and basemap-only modes sharing one MapKit camera and projection.
 - Without a real MapKit binding the SDK's approximate inverse provides an initial temporary placement and the map keeps showing "未校准，仅供示意" (uncalibrated, illustrative only). **An AMap origin cannot be treated as a MapKit origin, and approximate conversion is not formal calibration.**
 - Temporary placement is for visual alignment only; it is never written back to the SDK, files or the server, and never used to convert a GPS origin.

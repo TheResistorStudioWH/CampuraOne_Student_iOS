@@ -3301,6 +3301,142 @@
         }
       }
     },
+    "离线，暂无已同步的校园地图": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline. No campus map has been synced."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "离线，暂无已同步的校园地图"
+          }
+        }
+      }
+    },
+    "离线，正在显示上次核验的校园地图": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline. Showing the last verified campus map."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "离线，正在显示上次核验的校园地图"
+          }
+        }
+      }
+    },
+    "无法保存校园地图，请检查可用空间": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not save the campus map. Check available storage."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存校园地图，请检查可用空间"
+          }
+        }
+      }
+    },
+    "地图版本已变化，请重试": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The map version changed. Try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地图版本已变化，请重试"
+          }
+        }
+      }
+    },
+    "学校地图服务暂不可用，请重试": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The school map service is unavailable. Try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "学校地图服务暂不可用，请重试"
+          }
+        }
+      }
+    },
+    "校园地图校验失败，请重新同步": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Campus map verification failed. Sync again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "校园地图校验失败，请重新同步"
+          }
+        }
+      }
+    },
+    "校园地图已下架": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The school withdrew this map."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "校园地图已下架"
+          }
+        }
+      }
+    },
+    "%@ · 上次核验 %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · Last verified %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 上次核验 %@"
+          }
+        }
+      }
+    },
     "地图": {
       "extractionState": "manual",
       "localizations": {

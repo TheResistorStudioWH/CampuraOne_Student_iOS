@@ -300,6 +300,15 @@ struct MapView: View {
             guard isActive, let userID = authSession.currentUser?.userID else { return }
             await campusMap.load(userID: userID)
         }
+        .task(id: isActive && scenePhase == .active && campusMap.retryWhenOnline) {
+            guard isActive, scenePhase == .active, campusMap.retryWhenOnline else { return }
+            // Retry the configured school itself. A LAN may work without Internet access.
+            for delay in [3, 10, 30, 60] {
+                do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+                guard !Task.isCancelled, campusMap.retryWhenOnline else { return }
+                await campusMap.reload()
+            }
+        }
         .onChange(of: authSession.currentUser?.userID) { _, userID in
             loadNavigationCameraPreference(userID: userID)
             isFollowingNavigation = false
@@ -317,7 +326,8 @@ struct MapView: View {
                 Task {
                     await campusMap.load(userID: userID, force: true)
                     #if !DEMO
-                    if navigation.isGuiding, navigation.plan != nil {
+                    if campusMap.errorMessage == nil, campusMap.snapshot != nil,
+                       navigation.isGuiding, navigation.plan != nil {
                         routePreview.stopGuidance()
                         await navigation.replan()
                     }
